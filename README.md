@@ -1,10 +1,21 @@
-# Flapbase - Agentic Business Framework
+# Flapbase — Platform to Launch and Grow Your Business
 
-**Launch and run a digital business with your AI agent.**
+**Flapbase is a platform for launching, acquiring customers, running daily operations, and continuously growing a business in one workspace.**
 
-Publish a product page, take signups, deliver what customers signed up for, and handle their questions from the same project. Start with one of 11 standard business workflows.
+This repository provides the open core of Flapbase: standard business data schemas, portable workflows, CLI/SDK tools, MCP integration, and standard business playbooks.
 
-[日本語](#日本語) · [Agent quickstart](#agent-quickstart)
+[日本語](#日本語) · [Architecture & Roles](#open-core-oss-and-cloud) · [Agent & MCP Quickstart](#agent-quickstart)
+
+## What Flapbase Does (4 Business Phases)
+
+Flapbase integrates the four phases required to launch and grow a business, with AI workflows and MCP serving as the automation engine behind them:
+
+| Phase | What you do |
+| --- | --- |
+| **1. Launch** | Define business goals and principles, and build your site and promotional assets |
+| **2. Acquire & Convert** | Optimize search/AI visibility, run forms and consultation funnels, and accept signups or orders |
+| **3. Operate** | Run deliverable-based workflows, handle customer inquiries and cases, handoffs, and monthly close |
+| **4. Grow** | Track business metrics (Business Map), run daily reflection cycles, and execute improvements |
 
 | What you can launch | What you can run |
 | --- | --- |
@@ -12,6 +23,13 @@ Publish a product page, take signups, deliver what customers signed up for, and 
 | Online course | Prepare lessons, give members access, and review unanswered questions |
 | Booking service | Publish availability, take bookings, and track outcomes |
 | Paid membership | Publish an offer and manage member access, renewals, and cancellations |
+
+## Open Core: OSS and Cloud
+
+Flapbase separates open portability from managed execution:
+
+- **Flapbase OSS (this repository):** The open business OS specification and core — portable data schemas, `.base` workflow definitions, CLI/SDK tools, MCP protocol integration, and standard business playbooks (`skills/`). Ensures zero lock-in and full portability.
+- **Flapbase Cloud ([flapbase.com](https://flapbase.com)):** The managed execution and growth environment for non-engineers and teams — hosting, custom domains, Flap ID auth, payments, visual Site/Design UI, external channel integrations, managed AI/verification, and Business Map.
 
 ## Try it with a free download
 
@@ -67,6 +85,8 @@ The `.base` catalog records the workflow, the inputs and the operations an agent
 
 ## Agent quickstart
 
+Connect external AI agents (Claude Code, Cursor, ChatGPT) to Flapbase over MCP. Standard business playbooks are being integrated directly into MCP (Prompts & Resources) alongside operational tools, while `skills/` remains as the portable playbook module.
+
 Use the [agent guide](AGENTS.md) to map an owner's request to one of the 11 workflows and find the exact CLI and MCP inputs. On the managed path, reuse Flap ID sign-in, download delivery, order tracking, and the operator's order view while customizing the frontend.
 
 <details>
@@ -108,14 +128,18 @@ The agent uses the workspace and Project permissions granted by the owner. It ca
 
 Use the bundled site check to review how search engines and AI read your pages and to spot common publishing problems. [Site check guide](docs/site-check.md)
 
-## Development and feedback
+## Repository modules & playbooks
+
+- `packages/` — Core schemas, 11 standard business workflows, site-check, and self-host runtime
+- `examples/` — Cloud starter and site fixtures
+- `skills/` — Standard business playbooks (being consolidated into MCP Prompts & Resources; see [Playbooks documentation](docs/skills.md))
 
 ```sh
 pnpm test
 pnpm check:release
 ```
 
-[Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Skills documentation](docs/skills.md)
+[Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Business Playbooks](docs/skills.md)
 
 Send feedback through the app or an agent connected over MCP. Issues and pull requests are closed. [Security reports](SECURITY.md)
 
@@ -125,9 +149,21 @@ Apache-2.0. [License](LICENSE) · [Notices](NOTICE)
 
 ## 日本語
 
-**AIエージェントと事業を作り、成長させる**
+**Flapbase — ビジネスを立ち上げて成長させるプラットフォーム**
 
-デジタル商品、講座、予約、会員サービスなど11事業の標準ワークフローから選べます。告知ページを公開し、申込・提供・顧客対応を同じプロジェクトで進めます。
+Flapbase は、事業の立ち上げ（制作・発信）から、集客・成約・日々の運営・数字の振り返りまでをひとつに統合し、ビジネスを継続的に成長させるプラットフォームです。
+
+このリポジトリでは、ロックインされない事業OSのコア仕様・ツール・11事業の標準ワークフロー・MCP連携・標準業務プレイブックを公開しています。
+
+### 4つの事業フェーズと OSS / Cloud の役割
+
+1. **立ち上げる（Launch）：** 事業の軸・目標の定義、発信サイトや案内物の構築
+2. **集客・成約する（Acquire & Convert）：** 外部からの見え方最適化、フォーム・相談導線、申込・購入受付
+3. **回す・仕組み化する（Operate）：** 成果物ベースのワークフロー、顧客・案件対応、引き継ぎ、月次確認
+4. **振り返り・伸ばす（Grow）：** 事業数値（Business Map）の把握、振り返りと改善サイクルの実行
+
+- **Flapbase OSS：** データ構造・ワークフロー定義・CLI/SDK・MCP接続プロトコル・標準業務プレイブック（ロックインされない信頼の土台）
+- **Flapbase Cloud：** ホスティング・認証・決済・チャネル連携・マネージドAI・承認UIを備えた実行・成長環境（[flapbase.com](https://flapbase.com)）
 
 ### 無料資料で始める
 
@@ -145,14 +181,6 @@ node examples/cloud-starter/run.mjs
 
 運営者はCloudの「注文」で申込を確認できます。問い合わせが入ったら、AIが該当する注文を照会し、返信案を保存します。返信は運営者が確認します。
 
-### 持ち込みAIをつなぐ
+### 持ち込みAIを MCP でつなぐ
 
-依頼に合う事業キーと操作を選び、オーナーがOAuthで許可したWorkspaceとProjectで作業します。無料資料の出品準備や問い合わせの返信案はAIに任せ、公開と返信確定はオーナーがCloudで行います。 [事業の選び方と実行手順](AGENTS.md) · [MCPの設定例](#agent-quickstart)
-
-### ほかの事業を選ぶ
-
-`node bin/flap.js business list` で事業を選び、たとえば `node bin/flap.js business inspect booking-service` で予約サービスの工程とAIが使える操作を確認できます。 [11事業の標準定義と実行手順](packages/business-workflows/README.md#日本語)
-
-OSSのフロントをCloudのバックエンドにつなぐ方法、Cloud内で制作から運営まで行う方法、PostgreSQLで対応するフローを自分で動かす方法があります。 [セルフホストの手順と対応範囲](packages/self-host/README.md)
-
-公開前には検索・AIからの読まれ方や公開用ファイルをローカルで点検できます。 [サイト点検ガイド](docs/site-check.md#日本語)
+依頼に合う事業キーと操作を選び、オーナーがOAuthで許可したWorkspaceとProjectで作業します。業務プレイブックは順次 MCP（Prompts / Resources）へ統合されており、無料資料の出品準備や問い合わせの返信案をAIに任せ、公開と返信確定はオーナーがCloudで行います。 [事業の選び方と実行手順](AGENTS.md) · [MCPの設定例](#agent-quickstart)
