@@ -6,6 +6,8 @@ This repository provides the open core of Flapbase: standard business data schem
 
 [日本語](#日本語) · [Architecture & Roles](#open-core-oss-and-cloud) · [Agent & MCP Quickstart](#agent-quickstart)
 
+The latest tagged OSS preview is [v0.3.0-preview.1](https://github.com/Flapbase/flapbase/tree/v0.3.0-preview.1). For that version, follow the [self-host guide at the tag](https://github.com/Flapbase/flapbase/blob/v0.3.0-preview.1/packages/self-host/README.md). The Cloud starter and the workflow catalog below use the current `main` branch.
+
 ## What Flapbase Does (4 Business Phases)
 
 Flapbase integrates the four phases required to launch and grow a business, with AI workflows and MCP serving as the automation engine behind them:
@@ -35,10 +37,10 @@ Flapbase separates open portability from managed execution:
 
 `Preview the landing page → Prepare the offer with your agent → Review and publish → Take signups with Flap ID → Deliver the file and handle inquiries`
 
-1. With Node.js 22 or later, clone the repo and start the preview.
+1. With Node.js 22 or later, clone `main` and start the preview.
 
    ```sh
-   git clone https://github.com/Flapbase/flapbase.git
+   git clone --branch main https://github.com/Flapbase/flapbase.git
    cd flapbase
    node examples/cloud-starter/run.mjs
    ```
@@ -155,6 +157,8 @@ Flapbase は、事業の立ち上げ（制作・発信）から、集客・成�
 
 このリポジトリでは、ロックインされない事業OSのコア仕様・ツール・11事業の標準ワークフロー・MCP連携・標準業務プレイブックを公開しています。
 
+OSS の最新タグはプレビュー版 [v0.3.0-preview.1](https://github.com/Flapbase/flapbase/tree/v0.3.0-preview.1) です。この版を使う場合は、[タグに対応するセルフホスト手順](https://github.com/Flapbase/flapbase/blob/v0.3.0-preview.1/packages/self-host/README.md)を参照してください。以下の Cloud スターターとワークフロー一覧は、開発ブランチ `main` の内容です。
+
 ### 4つの事業フェーズと OSS / Cloud の役割
 
 1. **立ち上げる（Launch）：** 事業の軸・目標の定義、発信サイトや案内物の構築
@@ -169,10 +173,10 @@ Flapbase は、事業の立ち上げ（制作・発信）から、集客・成�
 
 `告知ページをプレビュー → AIが出品を準備 → 人が確認して公開 → Flap IDで申込 → 本人受取・問い合わせ対応`
 
-Node.js 22以上で次のコマンドを実行します。
+Node.js 22以上で `main` を取得し、プレビューを起動します。
 
 ```sh
-git clone https://github.com/Flapbase/flapbase.git
+git clone --branch main https://github.com/Flapbase/flapbase.git
 cd flapbase
 node examples/cloud-starter/run.mjs
 ```
