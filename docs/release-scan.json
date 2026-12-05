@@ -1,7 +1,7 @@
 {
   "version": "flapbase.release-scan/v1",
   "status": "pass",
-  "scannedFiles": 228,
+  "scannedFiles": 232,
   "excluded": [
     ".git",
     "node_modules",
@@ -22,7 +22,7 @@
       "reason": "危険な URL の拒否を確かめる固定の入力"
     },
     {
-      "path": "skills/flapbase-join/SKILL.md",
+      "path": "skills/flapbase-platform/flapbase-join/SKILL.md",
       "rule": "内部の名前",
       "reason": "公開しているクリエイターのページの住所だけを許す"
     }
@@ -77,11 +77,11 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "677c87cdf73832d3be720f02ec04db15adefa6f29b0b1525793d3074a21be4fb"
+      "sha256": "63d25a5a473801b8d5157149a3fddac1952b597177209aff8b88fdfec733a45b"
     },
     {
       "path": "bin/business.js",
-      "sha256": "cb342829221394e26a6172ae2f3587f756edca392384b73422c67762898b86ea"
+      "sha256": "35629f1b2882e91cdd5b27dda210a8a8203a78d09b5e2b52bf4191cddbdf2957"
     },
     {
       "path": "bin/flap.js",
@@ -90,6 +90,62 @@
     {
       "path": "docs/architecture.md",
       "sha256": "ae3a1b767694d568f996fad79eeb22bc8c9723924fb65392fbb4ef382802010d"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-acquisition-check/SKILL.md",
+      "sha256": "ddb8b6f434524dd1cc1763c3d107a04d6f5f722ceb8517cec6cee7f8250fed5f"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-ai-adoption/SKILL.md",
+      "sha256": "da2665d2480a512e38253c5205b77122d63bcd99ee0fd695ac972dfa44a25bdb"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-ai-visibility/SKILL.md",
+      "sha256": "922adfbed35519e1f16e38e6ac0003573acf474d48312ac6e37047a5832770c0"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-business-profile-check/SKILL.md",
+      "sha256": "5c99d1844022fca27bf3550dd84cf2604120c1d3dca4a40f83dc15c13f88f50d"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-checklist-accounts/SKILL.md",
+      "sha256": "24f849e19b67982d72eb0374c0d60f0ea3832779ee919b88a5901212585ecfc5"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-creative-brief/SKILL.md",
+      "sha256": "82a398e40d6df71d7edc8d17c8b9f2c3a73b85e47747007d771d307bb101e652"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-mail-check/SKILL.md",
+      "sha256": "4b4998426f6b9d12495153fec40d27b477ea92655667703ea8f279446d3e9750"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-post-check/SKILL.md",
+      "sha256": "6122986a2dc50e0eb67dbdeea0ab31e784afbbe93eb9ebfbbe03d2e9f298adfc"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-retainer-menu/SKILL.md",
+      "sha256": "0c073a2c2216632a4c07b56b7d0b3e7512562c8b7b98f8ed7253eb260594e184"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-site-diagnosis/SKILL.md",
+      "sha256": "b3cb9b5e0699af952836dd8d5b1ebe0d743a2fbc4ade383152d6113460b1dfab"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-sns-check/SKILL.md",
+      "sha256": "1716521dc3c78b340661829a02141cfbdd216175613d7065cdef4367ef9db88f"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-split-test/SKILL.md",
+      "sha256": "2840077950e3a46aa5979bf6f8d265a0e66f84c89a1ae8599a9bfd00c3aaccb4"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/flapbase-tax-filing-prep/SKILL.md",
+      "sha256": "a3da7aff4d5f4d62563ad7a5dc63917e64026aaa0919b052dc60f1f22ebede37"
+    },
+    {
+      "path": "docs/archive/general-agent-guides/README.md",
+      "sha256": "9ca5138ab42842ec87ec3a75bb9f779c89b6885948061cfa11bf55724cb25ce7"
     },
     {
       "path": "docs/provenance.md",
@@ -109,7 +165,7 @@
     },
     {
       "path": "docs/skills.md",
-      "sha256": "fa46faa183447d5fdba8732c6c25d971544ddd8aff5fa3dd57f70c288add6cac"
+      "sha256": "b2b1ad5d15b6a704a4a30667014c117d869bec10cda1a4e25514458397d2ec9b"
     },
     {
       "path": "examples/apparel/index.html",
@@ -769,7 +825,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "99565933e2602ed27a330cf9e6a938eebc005b01ff08d4af422aa56c5b43b06a"
+      "sha256": "c7d80ed8cd47e5fe89e3833866d1d5913028205b3bd75f3772ffbcb967187818"
     },
     {
       "path": "scripts/check-pack.mjs",
@@ -777,7 +833,7 @@
     },
     {
       "path": "scripts/check-release.mjs",
-      "sha256": "e63e6c8eb1f6fd8465cdf18be600f0d94fb2b031d4f6cf7d7aca23bdbd1a8c21"
+      "sha256": "d90f9797dd91d35347738d43566cd875ce33d6ce982a47614b703329c4b41230"
     },
     {
       "path": "scripts/compare-cloud.mjs",
@@ -788,132 +844,92 @@
       "sha256": "60da9f520134ee2cd988f5a1aa82ebedf19b49e483d33f69d134b0f47443f571"
     },
     {
-      "path": "skills/flapbase-acquisition-check/SKILL.md",
-      "sha256": "ddb8b6f434524dd1cc1763c3d107a04d6f5f722ceb8517cec6cee7f8250fed5f"
-    },
-    {
-      "path": "skills/flapbase-ai-adoption/SKILL.md",
-      "sha256": "da2665d2480a512e38253c5205b77122d63bcd99ee0fd695ac972dfa44a25bdb"
-    },
-    {
-      "path": "skills/flapbase-ai-visibility/SKILL.md",
-      "sha256": "922adfbed35519e1f16e38e6ac0003573acf474d48312ac6e37047a5832770c0"
-    },
-    {
-      "path": "skills/flapbase-article-acquisition/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-article-acquisition/SKILL.md",
       "sha256": "bf0b15f7725377c043b60b21ff1af247028b1c996a7806f09a3f5fbda070fbfe"
     },
     {
-      "path": "skills/flapbase-business-map/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-business-map/SKILL.md",
       "sha256": "779419da641b09bb2d6bf0ef844c72e2a738b37e203a17d92730ba98e64edeeb"
     },
     {
-      "path": "skills/flapbase-business-profile-check/SKILL.md",
-      "sha256": "5c99d1844022fca27bf3550dd84cf2604120c1d3dca4a40f83dc15c13f88f50d"
-    },
-    {
-      "path": "skills/flapbase-checklist-accounts/SKILL.md",
-      "sha256": "24f849e19b67982d72eb0374c0d60f0ea3832779ee919b88a5901212585ecfc5"
-    },
-    {
-      "path": "skills/flapbase-checklist-monthly-close/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-checklist-monthly-close/SKILL.md",
       "sha256": "3335545db4179a7ab133ecd43ed67e09b2d9f8e0c4162dd0c7e57f620a6865d6"
     },
     {
-      "path": "skills/flapbase-checklist-year-prep/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-checklist-year-prep/SKILL.md",
       "sha256": "4efcb618e24babe7cceadd9c67948c6f9206b640a95e07874a8869bedd4a779a"
     },
     {
-      "path": "skills/flapbase-connect-mcp/SKILL.md",
-      "sha256": "36d64b15d120284a764de833d6709db22fd75ab71b39305e811cf5d293f5dcb1"
-    },
-    {
-      "path": "skills/flapbase-creative-brief/SKILL.md",
-      "sha256": "82a398e40d6df71d7edc8d17c8b9f2c3a73b85e47747007d771d307bb101e652"
-    },
-    {
-      "path": "skills/flapbase-curation-publishing/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-curation-publishing/SKILL.md",
       "sha256": "d5bbaf8e723ab0ca8c70710518d540519b477aa3daf1a32bbd7c389a2def5c73"
     },
     {
-      "path": "skills/flapbase-design-harness/SKILL.md",
-      "sha256": "16d24fdf1e5e2f95ceaa4fa45a06534603ed664db8ab54d8fa650baad5c4e15e"
-    },
-    {
-      "path": "skills/flapbase-feedback/SKILL.md",
-      "sha256": "1f3d139f35bc846b96103447cc88cbce6ce5917d90b834c691ecb84302cd41bf"
-    },
-    {
-      "path": "skills/flapbase-guardrails/SKILL.md",
-      "sha256": "7fa98aa148c970840073992e20e81f02109df46bfc5e8337374113dd2dc17d9e"
-    },
-    {
-      "path": "skills/flapbase-handoff/SKILL.md",
-      "sha256": "80201f6da64e640f7c96c0258e38492a114c0297146198557984099ffccf78ff"
-    },
-    {
-      "path": "skills/flapbase-join/SKILL.md",
-      "sha256": "90cc7a27a4c03b9456a552fd132d4da2a855256e86741e280d3bdc50035c7ad3"
-    },
-    {
-      "path": "skills/flapbase-mail-check/SKILL.md",
-      "sha256": "4b4998426f6b9d12495153fec40d27b477ea92655667703ea8f279446d3e9750"
-    },
-    {
-      "path": "skills/flapbase-measures-inventory/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-measures-inventory/SKILL.md",
       "sha256": "b82b0a09f079d91a8ec6dc1d789666c53f0f398009fe3f39878ef5ead9ab44d0"
     },
     {
-      "path": "skills/flapbase-post-assist/SKILL.md",
-      "sha256": "c06645914027ff8ad7399af17ce720f17417a4cf90c35f845db1ff3f62e461bd"
+      "path": "skills/flapbase-operations/flapbase-post-assist/SKILL.md",
+      "sha256": "4528a916073c6eb91554250f14c9e8b6c4f3f9bbc46b1503ab49e01c09326314"
     },
     {
-      "path": "skills/flapbase-post-check/SKILL.md",
-      "sha256": "6122986a2dc50e0eb67dbdeea0ab31e784afbbe93eb9ebfbbe03d2e9f298adfc"
-    },
-    {
-      "path": "skills/flapbase-projects-tasks/SKILL.md",
-      "sha256": "e4e8404676ed6466efa6172ed74d9fd7277b5b7ef43d522d1440508a217d98ef"
-    },
-    {
-      "path": "skills/flapbase-publish-work/SKILL.md",
-      "sha256": "f49d612cc41bf15b94f80a64660e9090725a72d19ac93a8092b6462055265a21"
-    },
-    {
-      "path": "skills/flapbase-retainer-menu/SKILL.md",
-      "sha256": "0c073a2c2216632a4c07b56b7d0b3e7512562c8b7b98f8ed7253eb260594e184"
-    },
-    {
-      "path": "skills/flapbase-site-check/SKILL.md",
-      "sha256": "f3c97533fe22b9d46dea4b066a7eeeb604a87eb39cd7c9499943c5be0ac9c479"
-    },
-    {
-      "path": "skills/flapbase-site-diagnosis/SKILL.md",
-      "sha256": "7ecad8ff9011506a3070cb30b6da2db94442935c78d463e53e0b5b0016fd90d6"
-    },
-    {
-      "path": "skills/flapbase-site-migrate/SKILL.md",
-      "sha256": "0697c16bcf1f100f6b1ae69305ba6b3030ce5c28308cd9d1ced1cf89355f792c"
-    },
-    {
-      "path": "skills/flapbase-sns-check/SKILL.md",
-      "sha256": "1716521dc3c78b340661829a02141cfbdd216175613d7065cdef4367ef9db88f"
-    },
-    {
-      "path": "skills/flapbase-sns-operations/SKILL.md",
+      "path": "skills/flapbase-operations/flapbase-sns-operations/SKILL.md",
       "sha256": "18f9bd207ac9ea139e6d5e0751b4d5f2bd05a291a48365ab70ceef6b63aa010d"
     },
     {
-      "path": "skills/flapbase-split-test/SKILL.md",
-      "sha256": "2840077950e3a46aa5979bf6f8d265a0e66f84c89a1ae8599a9bfd00c3aaccb4"
+      "path": "skills/flapbase-operations/README.md",
+      "sha256": "2c438c2e88b6a0fbc2a404d8689ad06777638280d8fdbd4dd0ffe53f631f3bf9"
     },
     {
-      "path": "skills/flapbase-tax-filing-prep/SKILL.md",
-      "sha256": "a3da7aff4d5f4d62563ad7a5dc63917e64026aaa0919b052dc60f1f22ebede37"
+      "path": "skills/flapbase-platform/flapbase-connect-mcp/SKILL.md",
+      "sha256": "1a9257218ebf0c61b069e229b1bc812c98e81a8e12f9090ff5fe4175eee8d1e1"
     },
     {
-      "path": "skills/flapbase-workflow/SKILL.md",
+      "path": "skills/flapbase-platform/flapbase-design-harness/SKILL.md",
+      "sha256": "16d24fdf1e5e2f95ceaa4fa45a06534603ed664db8ab54d8fa650baad5c4e15e"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-feedback/SKILL.md",
+      "sha256": "b587dd10039150e240daea07f0f7ded8be7a971e85ec2c44921adce3df948b4e"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-guardrails/SKILL.md",
+      "sha256": "7fa98aa148c970840073992e20e81f02109df46bfc5e8337374113dd2dc17d9e"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-handoff/SKILL.md",
+      "sha256": "80201f6da64e640f7c96c0258e38492a114c0297146198557984099ffccf78ff"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-join/SKILL.md",
+      "sha256": "fb62db53c253cab1807080a4e9127fed1a68fbdf0731a5b2b4000a31bae765d9"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-projects-tasks/SKILL.md",
+      "sha256": "e4e8404676ed6466efa6172ed74d9fd7277b5b7ef43d522d1440508a217d98ef"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-publish-work/SKILL.md",
+      "sha256": "f49d612cc41bf15b94f80a64660e9090725a72d19ac93a8092b6462055265a21"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-site-check/SKILL.md",
+      "sha256": "f3c97533fe22b9d46dea4b066a7eeeb604a87eb39cd7c9499943c5be0ac9c479"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-site-migrate/SKILL.md",
+      "sha256": "0697c16bcf1f100f6b1ae69305ba6b3030ce5c28308cd9d1ced1cf89355f792c"
+    },
+    {
+      "path": "skills/flapbase-platform/flapbase-workflow/SKILL.md",
       "sha256": "c685191f2a30c8e062df589b2abe6803bcc03aeeebd65d5e0113ba5e10e7052c"
+    },
+    {
+      "path": "skills/flapbase-platform/README.md",
+      "sha256": "63ec05639777dd2b15bb0564adf187b4fd7097a0f17b54f4b1a91e4dd5c97e23"
+    },
+    {
+      "path": "skills/README.md",
+      "sha256": "5721852d5254e220c7982def3297c9aef6f7b2377599286c498c50a92aecebeb"
     },
     {
       "path": "tests/business-primitives.test.js",
@@ -921,7 +937,7 @@
     },
     {
       "path": "tests/business.test.js",
-      "sha256": "7b9d2e79526faa8ad77bbbc82a441f621134395e9f0532da7144a03b4379e62e"
+      "sha256": "b1f90fc5188d2d1ae81256376fcccfeb61bc65783e0efe8c8a589431c2588d3d"
     },
     {
       "path": "tests/cloud-fixtures.test.js",
@@ -977,7 +993,7 @@
     },
     {
       "path": "tests/skill.test.js",
-      "sha256": "41c581150046f9c4a3efb8e3af6db724da934cecd87390373560603c984a78cf"
+      "sha256": "a7a3716496dd5cf08809725193dd98531672e4841649ab98e52ea688c3c5fedf"
     },
     {
       "path": "tests/types.ts",

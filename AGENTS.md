@@ -22,6 +22,17 @@ Match the owner's goal to a business key. Run `node bin/flap.js business inspect
 
 Use the catalog's `businesses`, `workflows`, `procedures`, and `executions` for programmatic discovery. Use a workflow's registered operations when they cover the job. Tell the owner which steps are available, what setup they need to provide, and where they need to act.
 
+## Build a customer-facing App in v0.3
+
+App composition is a separate path from running a registered business workflow. Start from a supported App template when its existing shape fits, or create a skeleton when the owner needs a different composition. Do not treat a business workflow or a customer journey recipe as a complete, ready-to-publish App.
+
+1. Call `app_template_get` with `{"templateId":"business-app"}` to inspect the shared App catalogue. Search customer journeys with `scenarioQuery` and retrieve the selected recipe with `scenarioId`. Check its modules, existing Action/Workflow references, readiness, and required Project setup.
+2. Call `app_draft_create` in the owner's authorized Project. For a supported template, use its documented `templateId` (currently `member-resources` or `case-registry`) and required inputs. For a skeleton, omit `templateId`.
+3. Call `app_draft_apply` to compose the App definition from the selected recipe and available catalogue entries. Use `check: true` first; review the candidate preview and any validation findings. Do not represent an unavailable or setup-required capability as ready.
+4. Save only the candidate the owner reviewed, using its expected digest and current base revision as required by the tool. Retrieve the draft and give its `publicationReviewUrl` to the owner. The owner reviews and publishes in App Builder; the agent does not publish on the owner's behalf.
+
+The reusable App shell and registered components provide the common UI and operation contracts. Customize the business-specific content and composition through those contracts; do not rebuild common pages or imply that a scenario recipe is an independently implemented application. Customer access follows the published App's configured authentication and permissions.
+
 ## Prepare and run
 
 1. Run `node bin/flap.js business list` and inspect the selected key. Read the execution's parameter bindings and the workflow's human steps.
@@ -48,4 +59,4 @@ The output gives the tool name and arguments, including `stepKey`, `version`, an
 
 - Keep work within the authorized Project. For an existing Project, confirm its ID before calling a write operation. Keep access tokens out of frontend files and repository configuration.
 - Prepare drafts and review requests through the registered actions. For the flows above, hand publication, customer reply confirmation, and live payment setup back to the owner in Cloud. Existing customer-initiated fulfillment and approved workflows run according to their configured rules.
-- For a write that accepts an idempotency key, use a new UUID for a new operation and reuse it when retrying the same operation. On a revision conflict, read the current revision before retrying. Apply any confirmation or credit approval required by the tool. [Connection and permissions](skills/flapbase-connect-mcp/SKILL.md)
+- For a write that accepts an idempotency key, use a new UUID for a new operation and reuse it when retrying the same operation. On a revision conflict, read the current revision before retrying. Apply any confirmation or credit approval required by the tool. [Connection and permissions](skills/flapbase-platform/flapbase-connect-mcp/SKILL.md)

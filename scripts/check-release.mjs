@@ -57,7 +57,7 @@ export async function scanRelease(root) {
       const body = await readFile(full, 'utf8')
       for (const [rule, pattern] of [...secretRules, ...privateRules]) {
         if (rule === '内部のホスト' && path === 'tests/fetch.test.js') continue
-        if (rule === '内部の名前' && path === 'skills/flapbase-join/SKILL.md' && !pattern.test(body.replaceAll('another' + 'base.app', ''))) continue
+        if (rule === '内部の名前' && path === 'skills/flapbase-platform/flapbase-join/SKILL.md' && !pattern.test(body.replaceAll('another' + 'base.app', ''))) continue
         if (pattern.test(body)) problems.push({ path, rule })
       }
       if (/\.(?:m?js|ts)$/u.test(path)) {
@@ -89,7 +89,7 @@ export async function scanRelease(root) {
   await walk(root)
   return { version: 'flapbase.release-scan/v1', status: problems.length ? 'fail' : 'pass',
     scannedFiles: files.length, excluded: ['.git', 'node_modules', '.DS_Store'], unhashed: ['docs/release-scan.json'],
-    acceptedFixtures: [{ path: exampleEnv, rule: '公開対象外のファイル', reason: 'EXAMPLE_ONLY の固定の1行だけを持つ点検用の例' }, { path: 'tests/fetch.test.js', rule: '内部のホスト', reason: '危険な URL の拒否を確かめる固定の入力' }, { path: 'skills/flapbase-join/SKILL.md', rule: '内部の名前', reason: '公開しているクリエイターのページの住所だけを許す' }],
+    acceptedFixtures: [{ path: exampleEnv, rule: '公開対象外のファイル', reason: 'EXAMPLE_ONLY の固定の1行だけを持つ点検用の例' }, { path: 'tests/fetch.test.js', rule: '内部のホスト', reason: '危険な URL の拒否を確かめる固定の入力' }, { path: 'skills/flapbase-platform/flapbase-join/SKILL.md', rule: '内部の名前', reason: '公開しているクリエイターのページの住所だけを許す' }],
     packages, problems, files }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
