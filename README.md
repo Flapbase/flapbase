@@ -11,7 +11,7 @@ Flapbase is the **"shadcn/ui for Business Apps"**: instead of handing you isolat
 ## Why Flapbase
 
 - **Vertical Business Blueprints, Not Just UI:** Combine UI, Workflows, Actions/Tools, DB (optional fixed core + extensible FlapVDB), RLS, billing, and region-aware legal slots (`legal-jp` / `legal-eu`).
-- **Build in Minutes via MCP, Own Forever:** Start free on Flapbase Cloud (`flapbase.app/<slug>`), upgrade to Creator (`$20/mo`) for `*.flap.page` and custom domains across all projects, or run the portable contracts on your own PostgreSQL.
+- **Build in Minutes via MCP, Own Forever:** Start free on Flapbase Cloud (`flapbase.app/<slug>`), upgrade to a paid Cloud plan for `*.flap.page` and custom domains across all projects, or run the portable contracts on your own PostgreSQL.
 - **Reliable Connectors & Workflows:** Integrate external SaaS and APIs safely through `ConnectorPort` + `Outbox` (idempotency keys, retries, secret isolation).
 - **4-Layer Execution Contract:** Strictly separated into `Agent` / `Workflow` / `Action` / `Tool` — keeping AI orchestration deterministic and auditable.
 
@@ -19,11 +19,11 @@ Flapbase is the **"shadcn/ui for Business Apps"**: instead of handing you isolat
 
 ## Open Core: OSS and Cloud
 
-| Surface | Role | Public URL / Pricing |
+| Surface | Role | Public URL / Availability |
 | :--- | :--- | :--- |
 | **Flapbase OSS** *(this repo)* | Portable schemas, `.base` workflow definitions, CLI/SDK, MCP contracts, and self-host runtime | **Apache-2.0** — run locally or on your own PostgreSQL ([Self-host setup](packages/self-host/README.md)) |
-| **Flapbase Cloud** *(Free)* | Hosted builder, MCP endpoint, and instant publishing for prototypes & UGC | **`https://flapbase.app/<slug>`** (zero DNS overhead, $0) |
-| **Flapbase Cloud** *(Creator / Business)* | Production business hosting, Stripe Connect billing, and custom domains | **`*.flap.page`** + **Custom Domain per project** (Creator `$20/mo`, Business `$79–99/mo`) |
+| **Flapbase Cloud** *(Free tier)* | Hosted builder, MCP endpoint, and instant publishing for prototypes & UGC | **`https://flapbase.app/<slug>`** (zero DNS overhead) |
+| **Flapbase Cloud** *(Paid tiers)* | Production business hosting, Stripe Connect billing, custom domains, and team/partner workflows | **`*.flap.page`** + **Custom Domain per project** ([Pricing & plans](https://flapbase.com)) |
 
 [Open Flapbase Cloud](https://app.flapbase.com) · [Cloud overview](https://flapbase.com)
 
@@ -148,13 +148,13 @@ Flapbase は、**UI・Workflow・DB（任意固定コア＋FlapVDB）・RLS・�
 - **Cloud で 3 分公開（標準入口）：** 外部 AI エージェント（Claude Code / Cursor 等）を MCP 接続するだけで、サイト＋業務アプリを即座に構築・公開できます。サーバー構築は不要です。[Flapbase Cloudを開く](https://app.flapbase.com) · [Cloudの案内](https://flapbase.com)
 - **Zero Lock-in（OSS）：** スキーマ・Workflow 契約・スターター・セルフホストランタイムを公開しており、PostgreSQL 環境での持ち出し・自走にも対応します。[セルフホストの範囲と手順](packages/self-host/README.md)
 
-### プランと公開 URL の目安
+### 公開 URL と Cloud / OSS の使い分け
 
-| 区分 | 公開 URL | 用途 |
+| 区分 | 公開 URL | 用途（詳細は [flapbase.com](https://flapbase.com)） |
 | :--- | :--- | :--- |
-| **Free（$0）** | `https://flapbase.app/<slug>` | 試作・MCP 体験・SNS 共有（DNS 消費なし） |
-| **Creator（$20/月・2,400円〜）** | 任意の `*.flap.page` ＋ **独自ドメイン** | 本番公開・独自ブランド・複数プロジェクト運用 |
-| **Business / Partner** | 同上（大枠・チーム・移管支援） | チーム運用・代理構築＆クライアント移管 |
+| **OSS / Self-host** | 自前ホスト環境 | スキーマ・Workflow 契約・スターター・PostgreSQL 自走 |
+| **Cloud（無料枠）** | `https://flapbase.app/<slug>` | 試作・MCP 体験・SNS 共有（DNS 消費なし） |
+| **Cloud（有料プラン）** | 任意の `*.flap.page` ＋ **独自ドメイン** | 本番公開・独自ブランド・チーム／パートナー運用 |
 
 ### 検証済みの代表ビジネス型
 
