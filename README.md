@@ -1,41 +1,70 @@
-# Flapbase — Platform to Launch and Grow Your Business
+# Flapbase — Open-Source Business Blueprints & App Foundation
 
-**Flapbase is a platform for launching, acquiring customers, running daily operations, and continuously growing a business in one workspace.**
+**Build, launch, and operate full business applications with AI (MCP) in minutes on Cloud — or own and run them yourself with zero lock-in.**
 
-This repository provides the open core of Flapbase: standard business data schemas, portable workflows, CLI/SDK tools, MCP integration, and standard business playbooks.
+Flapbase is the **"shadcn/ui for Business Apps"**: instead of handing you isolated UI components and leaving auth, DB/RLS, billing, workflows, and legal compliance to boilerplate, Flapbase provides **vertically integrated Business Blueprints** backed by an open TypeScript contract.
 
-[日本語](#日本語) · [Architecture & Roles](#open-core-oss-and-cloud) · [Agent & MCP Quickstart](#agent-quickstart)
+[日本語](#日本語) · [Cloud & Self-Host](#open-core-oss-and-cloud) · [Business Blueprints](#business-blueprints) · [Agent & MCP Quickstart](#agent-quickstart) · [Roadmap](#roadmap)
 
-## What Flapbase Does (4 Business Phases)
+---
 
-Flapbase integrates the four phases required to launch and grow a business, with AI workflows and MCP serving as the automation engine behind them:
+## Why Flapbase
 
-| Phase | What you do |
-| --- | --- |
-| **1. Launch** | Define business goals and principles, and build your site and promotional assets |
-| **2. Acquire & Convert** | Optimize search/AI visibility, run forms and consultation funnels, and accept signups or orders |
-| **3. Operate** | Run deliverable-based workflows, handle customer inquiries and cases, handoffs, and monthly close |
-| **4. Grow** | Track business metrics (Business Map), run daily reflection cycles, and execute improvements |
+- **Vertical Business Blueprints, Not Just UI:** Combine UI, Workflows, Actions/Tools, DB (optional fixed core + extensible FlapVDB), RLS, billing, and region-aware legal slots (`legal-jp` / `legal-eu`).
+- **Build in Minutes via MCP, Own Forever:** Start free on Flapbase Cloud (`flapbase.app/<slug>`), upgrade to Creator (`$20/mo`) for `*.flap.page` and custom domains across all projects, or run the portable contracts on your own PostgreSQL.
+- **Reliable Connectors & Workflows:** Integrate external SaaS and APIs safely through `ConnectorPort` + `Outbox` (idempotency keys, retries, secret isolation).
+- **4-Layer Execution Contract:** Strictly separated into `Agent` / `Workflow` / `Action` / `Tool` — keeping AI orchestration deterministic and auditable.
 
-| What you can launch | What you can run |
-| --- | --- |
-| Free resource or digital product | Accept signups, deliver downloads, and handle order questions |
-| Online course | Prepare lessons, give members access, and review unanswered questions |
-| Booking service | Publish availability, take bookings, and track outcomes |
-| Paid membership | Publish an offer and manage member access, renewals, and cancellations |
+---
 
 ## Open Core: OSS and Cloud
 
-Flapbase separates open portability from managed execution:
+| Surface | Role | Public URL / Pricing |
+| :--- | :--- | :--- |
+| **Flapbase OSS** *(this repo)* | Portable schemas, `.base` workflow definitions, CLI/SDK, MCP contracts, and self-host runtime | **Apache-2.0** — run locally or on your own PostgreSQL ([Self-host setup](packages/self-host/README.md)) |
+| **Flapbase Cloud** *(Free)* | Hosted builder, MCP endpoint, and instant publishing for prototypes & UGC | **`https://flapbase.app/<slug>`** (zero DNS overhead, $0) |
+| **Flapbase Cloud** *(Creator / Business)* | Production business hosting, Stripe Connect billing, and custom domains | **`*.flap.page`** + **Custom Domain per project** (Creator `$20/mo`, Business `$79–99/mo`) |
 
-- **Flapbase OSS (this repository):** The open business OS specification and core — portable data schemas, `.base` workflow definitions, CLI/SDK tools, MCP protocol integration, and standard business playbooks (`skills/`). Ensures zero lock-in and full portability.
-- **Flapbase Cloud ([flapbase.com](https://flapbase.com)):** The managed execution and growth environment for non-engineers and teams — hosting, custom domains, Flap ID auth, payments, visual Site/Design UI, external channel integrations, managed AI/verification, and Business Map.
+[Open Flapbase Cloud](https://app.flapbase.com) · [Cloud overview](https://flapbase.com)
 
-## Try it with a free download
+---
 
-`Preview the landing page → Prepare the offer with your agent → Review and publish → Take signups with Flap ID → Deliver the file and handle inquiries`
+## Business Blueprints
 
-1. With Node.js 22 or later, clone the repo and start the preview.
+Flapbase covers a broad range of business patterns rather than forcing one vertical. Verified core patterns include:
+
+- **Paid Courses & Member Portals** (`member-ai-course`, `paid-membership`)
+- **Booking & Equipment / Facility Scheduling** (`booking-service`)
+- **Physical Inventory & Atomic Order Fulfillment** (multi-item allocation, shipment retry, cancellation restock)
+- **Digital Product Sales & Delivery** (`digital-product-sales`, `free-resource`)
+- **CRM & Case / Intake Workflows** (`customer-sales`, `customer-support`, `standard-service`)
+- **Community & Official Support** (participant sync, replies, moderation/reporting, CRM linkage)
+
+Inspect the bundled business definitions locally with Node.js 22+:
+
+```sh
+node bin/flap.js business list
+node bin/flap.js business inspect booking-service
+```
+
+<details>
+<summary>All 11 registered workflow keys and command helper</summary>
+
+```sh
+node bin/flap.js business list | node -pe 'JSON.parse(require("node:fs").readFileSync(0)).map(b => b.businessKey).join("\n")'
+```
+
+`member-ai-course` · `standard-service` · `free-resource` · `recruitment` · `digital-product-sales` · `organization-training` · `paid-membership` · `booking-service` · `event-registration` · `customer-sales` · `customer-support`
+
+See [All 11 workflows and MCP commands](packages/business-workflows/README.md).
+
+</details>
+
+---
+
+## Quick Start (Local Starter + Cloud MCP)
+
+1. Clone and start the local starter preview (Node.js 22+):
 
    ```sh
    git clone https://github.com/Flapbase/flapbase.git
@@ -43,62 +72,25 @@ Flapbase separates open portability from managed execution:
    node examples/cloud-starter/run.mjs
    ```
 
-2. Open [the local preview](http://127.0.0.1:5264/) and edit the title and description in [site.base.json](examples/cloud-starter/site.base.json).
-3. Connect your agent to Flapbase Cloud over MCP. It can prepare a free offer from your file. Review and publish it in Cloud, then set `productId` in the starter to enable signups. [MCP setup](#agent-quickstart) · [Starter walkthrough](examples/cloud-starter/README.md)
-4. Check signups in Orders. When a customer asks about their order, your agent can find the inquiry through MCP and save a reply draft for you to review.
+2. Open [http://127.0.0.1:5264/](http://127.0.0.1:5264/) and customize [site.base.json](examples/cloud-starter/site.base.json).
+3. Connect your AI agent via MCP to prepare offers, compose customer-facing Apps (`app_draft_create`, `app_template_get`, `app_draft_apply`), and publish with owner approval. [Starter walkthrough](examples/cloud-starter/README.md)
 
-## Start another business
+---
 
-List the available workflows and inspect the one you want to use.
+## Agent Quickstart
 
-```sh
-node bin/flap.js business list
-node bin/flap.js business inspect booking-service
-```
-
-The list is returned as JSON and includes these business keys.
-
-```text
-member-ai-course
-standard-service
-free-resource
-recruitment
-digital-product-sales
-organization-training
-paid-membership
-booking-service
-event-registration
-customer-sales
-customer-support
-```
-
-<details>
-<summary>Command to print only the business keys</summary>
-
-```sh
-node bin/flap.js business list | node -pe 'JSON.parse(require("node:fs").readFileSync(0)).map(b => b.businessKey).join("\n")'
-```
-
-</details>
-
-The `.base` catalog records the workflow, the inputs and the operations an agent can call. The connected agent can look up the catalog with `app_template_get` and execute a registered step with `business_workflow_step_run`. Publishing and customer-facing actions follow the project's permissions and approvals. [All 11 workflows and MCP commands](packages/business-workflows/README.md)
-
-## Agent quickstart
-
-Connect external AI agents (Claude Code, Cursor, ChatGPT) to Flapbase over MCP. Standard business playbooks are being integrated directly into MCP (Prompts & Resources) alongside operational tools, while `skills/` remains as the portable playbook module.
-
-Use the [agent guide](AGENTS.md) to map an owner's request to one of the 11 workflows and find the exact CLI and MCP inputs. On the managed path, reuse Flap ID sign-in, download delivery, order tracking, and the operator's order view while customizing the frontend.
+Connect external AI agents (Claude Code, Cursor, Codex, etc.) to Flapbase over MCP:
 
 <details>
 <summary>MCP setup for Claude Code and Cursor</summary>
 
-For Claude Code, register the remote server and open `/mcp` to connect.
+For **Claude Code**, register the remote server and run `/mcp`:
 
 ```sh
 claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
 ```
 
-For Cursor, merge this entry into `.cursor/mcp.json` and connect from MCP settings.
+For **Cursor**, add to `.cursor/mcp.json`:
 
 ```json
 {
@@ -110,38 +102,38 @@ For Cursor, merge this entry into `.cursor/mcp.json` and connect from MCP settin
 }
 ```
 
-The owner signs in and selects a workspace. These snippets register the endpoint. Workspace authorization requires an OAuth client that supports HTTPS Client ID Metadata Documents. For a client without that support, use a supported OAuth connection or prepare the inputs locally with `business prepare`. [Flapbase connection requirements](skills/flapbase-connect-mcp/SKILL.md) · [Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/docs/mcp)
+Workspace authorization uses OAuth (HTTPS Client ID Metadata Documents). See [Flapbase connection requirements](skills/flapbase-platform/flapbase-connect-mcp/SKILL.md) · [Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/docs/mcp).
 
 </details>
 
-### Safety and approvals
+### Safety, Approvals & Connectors
+- **Human-in-the-loop publishing:** Agents prepare drafts and reply candidates; owners confirm publication and customer replies in Cloud ([Execution and approval details](AGENTS.md#safety-and-approvals)).
+- **Universal Connectors:** Outbound HTTP/OpenAPI calls and notifications run through `ConnectorPort` + `Outbox` with secret isolation and idempotency keys.
+- **Pre-publish SEO & AI Check:** Run the bundled site check before publishing ([Site check guide](docs/site-check.md)).
 
-The agent uses the workspace and Project permissions granted by the owner. It can prepare offers and save reply drafts through the available actions. For these workflows, the owner reviews and confirms publication and customer replies in Cloud. [Execution and approval details](AGENTS.md#safety-and-approvals)
+---
 
-## Where it runs
+## Repository Structure & Verification
 
-- **With your own frontend.** Use the OSS starter or your own code, and connect the operational backend to Flapbase Cloud.
-- **In Flapbase Cloud.** Build and operate from the hosted interface and connect your agent over MCP. [Flapbase Cloud](https://flapbase.com)
-- **On your own host.** Run the documented local workflows with PostgreSQL. [Self-host setup and scope](packages/self-host/README.md)
-
-## Before publishing
-
-Use the bundled site check to review how search engines and AI read your pages and to spot common publishing problems. [Site check guide](docs/site-check.md)
-
-## Repository modules & playbooks
-
-- `packages/` — Core schemas, 11 standard business workflows, site-check, and self-host runtime
-- `examples/` — Cloud starter and site fixtures
-- `skills/` — Standard business playbooks (being consolidated into MCP Prompts & Resources; see [Playbooks documentation](docs/skills.md))
+- `packages/` — Core schemas, 11 standard business workflows, `site-check`, and `self-host` runtime
+- `examples/` — Cloud starter and site fixtures ([Examples](examples/README.md))
+- `skills/flapbase-platform/` & `skills/flapbase-operations/` — Optional Agent guides (not a separate execution layer)
+- `docs/archive/general-agent-guides/` — Archived general guides
 
 ```sh
 pnpm test
 pnpm check:release
 ```
 
-[Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Business Playbooks](docs/skills.md)
+[Architecture](docs/architecture.md) · [Supplemental Agent Guides](docs/skills.md) · [Security reports](SECURITY.md)
 
-Send feedback through the app or an agent connected over MCP. Issues and pull requests are closed. [Security reports](SECURITY.md)
+---
+
+## Roadmap
+
+- **Universal Plugins & Workflow Triggers:** Standardized inbound webhooks, notification dispatch, PDF/CSV export, scheduler jobs, and dry-run data import.
+- **Registry CLI (`npx flap init / add`):** Ejectable Vertical Slices and `flap db` (`supatool` schema integration).
+- **Business as Code (`defineBase` TS):** Typed declarative `.base` configuration with round-trip JSON IR sync and dependency-graph checks across Runtime, Site, Docs, and Tests.
 
 Apache-2.0. [License](LICENSE) · [Notices](NOTICE)
 
@@ -149,27 +141,32 @@ Apache-2.0. [License](LICENSE) · [Notices](NOTICE)
 
 ## 日本語
 
-**Flapbase — ビジネスを立ち上げて成長させるプラットフォーム**
+### Flapbase とは
 
-Flapbase は、事業の立ち上げ（制作・発信）から、集客・成約・日々の運営・数字の振り返りまでをひとつに統合し、ビジネスを継続的に成長させるプラットフォームです。
+Flapbase は、**UI・Workflow・DB（任意固定コア＋FlapVDB）・RLS・課金・法定表示** を一式にした **「ビジネス版 shadcn/ui（Business Blueprints レジストリ）」** 兼 OSS＋Cloud アプリ基盤です。
 
-このリポジトリでは、ロックインされない事業OSのコア仕様・ツール・11事業の標準ワークフロー・MCP連携・標準業務プレイブックを公開しています。
+- **Cloud で 3 分公開（標準入口）：** 外部 AI エージェント（Claude Code / Cursor 等）を MCP 接続するだけで、サイト＋業務アプリを即座に構築・公開できます。サーバー構築は不要です。[Flapbase Cloudを開く](https://app.flapbase.com) · [Cloudの案内](https://flapbase.com)
+- **Zero Lock-in（OSS）：** スキーマ・Workflow 契約・スターター・セルフホストランタイムを公開しており、PostgreSQL 環境での持ち出し・自走にも対応します。[セルフホストの範囲と手順](packages/self-host/README.md)
 
-### 4つの事業フェーズと OSS / Cloud の役割
+### プランと公開 URL の目安
 
-1. **立ち上げる（Launch）：** 事業の軸・目標の定義、発信サイトや案内物の構築
-2. **集客・成約する（Acquire & Convert）：** 外部からの見え方最適化、フォーム・相談導線、申込・購入受付
-3. **回す・仕組み化する（Operate）：** 成果物ベースのワークフロー、顧客・案件対応、引き継ぎ、月次確認
-4. **振り返り・伸ばす（Grow）：** 事業数値（Business Map）の把握、振り返りと改善サイクルの実行
+| 区分 | 公開 URL | 用途 |
+| :--- | :--- | :--- |
+| **Free（$0）** | `https://flapbase.app/<slug>` | 試作・MCP 体験・SNS 共有（DNS 消費なし） |
+| **Creator（$20/月・2,400円〜）** | 任意の `*.flap.page` ＋ **独自ドメイン** | 本番公開・独自ブランド・複数プロジェクト運用 |
+| **Business / Partner** | 同上（大枠・チーム・移管支援） | チーム運用・代理構築＆クライアント移管 |
 
-- **Flapbase OSS：** データ構造・ワークフロー定義・CLI/SDK・MCP接続プロトコル・標準業務プレイブック（ロックインされない信頼の土台）
-- **Flapbase Cloud：** ホスティング・認証・決済・チャネル連携・マネージドAI・承認UIを備えた実行・成長環境（[flapbase.com](https://flapbase.com)）
+### 検証済みの代表ビジネス型
 
-### 無料資料で始める
+講座販売、有料会員、予約・設備割当、物販（複数商品の同時在庫引当・出荷再送・取消在庫戻し）、デジタル商品販売・本人受取、CRM・案件対応、コミュニティ（参加者紐づけ・返信・通報・非表示）など幅広い業種・業務型をカバーしています。
 
-`告知ページをプレビュー → AIが出品を準備 → 人が確認して公開 → Flap IDで申込 → 本人受取・問い合わせ対応`
+```sh
+# 登録済みビジネス型の一覧・詳細確認（Node.js 22+）
+node bin/flap.js business list
+node bin/flap.js business inspect booking-service
+```
 
-Node.js 22以上で次のコマンドを実行します。
+### クイックスタート ＆ MCP 連携
 
 ```sh
 git clone https://github.com/Flapbase/flapbase.git
@@ -177,10 +174,11 @@ cd flapbase
 node examples/cloud-starter/run.mjs
 ```
 
-[ローカルプレビュー](http://127.0.0.1:5264/)を開き、[site.base.json](examples/cloud-starter/site.base.json)で告知を編集します。AIエージェントをMCPでCloudにつなぐと、登録した資料をもとに無料商品の準備を任せられます。確認して公開した商品のIDを `productId` に設定すると、告知ページから申込へ進めます。 [MCP接続](#agent-quickstart) · [設定と公開の手順](examples/cloud-starter/README.md)
+1. [http://127.0.0.1:5264/](http://127.0.0.1:5264/) でプレビューを開き、[site.base.json](examples/cloud-starter/site.base.json) を編集します。
+2. 上記「[Agent Quickstart](#agent-quickstart)」の手順で AI エージェントを MCP（`https://mcp.flapbase.com/mcp`）に接続し、商品準備・App 構成（`app_draft_create` / `app_template_get` / `app_draft_apply`）・公開候補の作成を行います。
+3. 公開や顧客返信の確定は Cloud 上でオーナーが確認して実行します。[設定と公開の手順](examples/cloud-starter/README.md) · [AGENTS.md](AGENTS.md)
 
-運営者はCloudの「注文」で申込を確認できます。問い合わせが入ったら、AIが該当する注文を照会し、返信案を保存します。返信は運営者が確認します。
-
-### 持ち込みAIを MCP でつなぐ
-
-依頼に合う事業キーと操作を選び、オーナーがOAuthで許可したWorkspaceとProjectで作業します。業務プレイブックは順次 MCP（Prompts / Resources）へ統合されており、無料資料の出品準備や問い合わせの返信案をAIに任せ、公開と返信確定はオーナーがCloudで行います。 [事業の選び方と実行手順](AGENTS.md) · [MCPの設定例](#agent-quickstart)
+### 今後のロードマップ（vNext）
+- 汎用プラグイン群（受信 Webhook・通知・PDF/CSV 帳票・スケジュール・インポート）の標準カタログ整備
+- `npx flap init / add`（Vertical Slice 配布）および `flap db`（`supatool` スキーマ統合）
+- 型付き純粋宣言 TypeScript（`defineBase`）による `.flap` → `.base` → 実動作／Site／Docs の 3 段階連動
