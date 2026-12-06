@@ -118,6 +118,17 @@ Everything you build on Flapbase is backed by portable `.base` definitions and o
 | **`@flapbase/vdb` (FlapVDB)** | Type-safe extensible business DB layer + RLS in existing apps | Admin UI & Workflow automation |
 | **`@flapbase/blueprints` + MCP** | 3-minute AI business launch (`Checkout`, `Booking`, `Courses`, `CRM`) | `flapbase.app/<slug>` → 1-Click Remix → Cloud |
 
+<details>
+<summary>Sample <code>flap check</code> output (<code>examples/travel-broken</code>)</summary>
+
+```text
+Problems to fix before publishing: 7
+1. The publish folder contains .env (1 page: .env). Fix: Remove .env from the publish folder.
+2. An HTTPS page loads an HTTP resource (1 page: index.html). Fix: Use HTTPS for the resource URL.
+```
+
+</details>
+
 ### Local Starter (Node.js 22+)
 
 ```sh
@@ -217,6 +228,17 @@ node bin/flap.js business inspect booking-service
 1. **まず 1 つ入れる**: `flap check` / `@flapbase/site-check`（SEO/LLMO 検査）/ `@flapbase/vdb`（FlapVDB）
 2. **業務の型を足す**: `claude mcp add` または Business Blueprints（決済・予約・講座・CRM）
 3. **自走または Cloud で拡大**: PostgreSQL Self-Host または Flapbase Cloud（`flapbase.app/<slug>` → 独自ドメイン）
+
+<details>
+<summary><code>flap check</code> の点検出力例（<code>examples/travel-broken</code>）</summary>
+
+```text
+公開前に直すべき問題が 7 件
+1. 公開用フォルダに .env が混ざっています（1ページ: .env）。直す所: .env を公開用フォルダから外します。
+2. HTTPS のページが HTTP の資源を読んでいます（1ページ: index.html）。直す所: 資源の URL を HTTPS に直します。
+```
+
+</details>
 
 ### Self-Host & Zero Lock-in（いつでも持ち出し可能）
 

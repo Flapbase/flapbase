@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { check, formatReport } from '../packages/site-check/src/index.js'
 import { localizeReport, translate } from '../packages/site-check/src/language.js'
-import { readFile, stat } from 'node:fs/promises'
+import { FIVE_CAPSULE_DIRS, PROGRESSIVE_WEDGES } from '../packages/blueprints/src/index.js'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 
 const args = process.argv.slice(2)
 const json = args.includes('--json')
@@ -18,6 +20,7 @@ Examples:
 
 Language: --lang overrides LANG; Japanese for ja, English otherwise.
 Business workflows: flap business list | inspect/local-base <business key> | prepare/run <business key> <execution key> <JSON file> | check-cloud
+Progressive adoption: flap wedges [--json] | flap init [dir] [--json]
 Exit codes: 0 check complete, 1 input or fetch error
 ` : `使い方: flap check <URL|HTML ファイル|フォルダ> [--lang en|ja] [--json] [--base-url <公開 URL>] [--facts price,area,booking] [--baseline <前回の json>]
 
@@ -28,10 +31,38 @@ Exit codes: 0 check complete, 1 input or fetch error
 
 言語: --lang を優先。LANG が ja なら日本語、それ以外は英語。
 事業ワークフロー: flap business list | inspect/local-base <事業キー> | prepare/run <事業キー> <実行キー> <入力JSON> | check-cloud
+段階的導入・5カプセル初期化: flap wedges [--json] | flap init [dir] [--json]
 終了コード: 0 点検完了、1 取得や入力のエラー
 `
 try {
-  if (args[0] === 'business' && !args.includes('--help') && !args.includes('-h')) {
+  if (args[0] === 'wedges') {
+    if (json) process.stdout.write(JSON.stringify({ wedges: PROGRESSIVE_WEDGES, capsules: FIVE_CAPSULE_DIRS }, null, 2) + '\n')
+    else {
+      for (const w of PROGRESSIVE_WEDGES) process.stdout.write(`${w.packageName}: ${w.role} (${w.upgradePath})\n`)
+    }
+  } else if (args[0] === 'init') {
+    const targetArg = args[1] && !args[1].startsWith('-') ? args[1] : '.'
+    const targetDir = resolve(targetArg)
+    const created = []
+    for (const dir of FIVE_CAPSULE_DIRS) {
+      const full = join(targetDir, dir)
+      await mkdir(full, { recursive: true })
+      created.push(dir)
+    }
+    const baseFile = join(targetDir, '.base', 'project.base.json')
+    try {
+      await stat(baseFile)
+    } catch {
+      await writeFile(baseFile, JSON.stringify({
+        version: 1,
+        kind: 'flap-progressive-base',
+        capsules: FIVE_CAPSULE_DIRS,
+        domains: [],
+      }, null, 2) + '\n', 'utf8')
+    }
+    if (json) process.stdout.write(JSON.stringify({ root: targetDir, capsules: created }, null, 2) + '\n')
+    else process.stdout.write(`Initialized 5-capsule structure in ${targetDir}: ${created.join(', ')}\n`)
+  } else if (args[0] === 'business' && !args.includes('--help') && !args.includes('-h')) {
     const { businessCommand } = await import('./business.js')
     const businessArgs = args.slice(1)
     if (languageAt >= 1) {

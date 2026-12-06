@@ -1,0 +1,17 @@
+{
+  "name": "@flapbase/vdb",
+  "version": "0.1.0",
+  "description": "Portable extensible business data layer (FlapVDB) with bare UUID and schema contracts",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

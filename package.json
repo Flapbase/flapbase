@@ -18,6 +18,8 @@
   "files": [
     "bin/",
     "packages/site-check/src/",
+    "packages/vdb/src/",
+    "packages/blueprints/src/",
     "packages/business-workflows/.base/business-workflows.json",
     "skills/",
     "LICENSE",

@@ -48,6 +48,13 @@ export async function scanRelease(root) {
       if (path === exampleEnv && entry.isFile() && (await lstat(full)).size === 26 && await readFile(full, 'utf8') === 'EXAMPLE_ONLY=not-a-secret\n') {
         files.push({ path, sha256: createHash('sha256').update('EXAMPLE_ONLY=not-a-secret\n').digest('hex') }); continue
       }
+      const docGifAsset = /^docs\/assets\/flapbase-demo-(?:en|ja)\.gif$/u.test(path)
+      if (docGifAsset) {
+        const info = await lstat(full)
+        if (!info.isFile() || info.size > 4 * 1024 * 1024) { problems.push({ path, rule: '大きさか種類' }); continue }
+        const raw = await readFile(full)
+        files.push({ path, sha256: createHash('sha256').update(raw).digest('hex') }); continue
+      }
       const selfHostAsset = path === selfHostPath + 'digital-product.base' || path === selfHostPath + 'store.css' ||
         path === selfHostPath + 'auth-schema.sql' || selfHostSqlAssets.has(path) || /^packages\/self-host\/schema\/\d{3}_[a-z_]+-(?:identity|platform|vdb)\.sql$/.test(path)
       if ((!path.includes('/') && !topFiles.has(path)) || (path.includes('/') && !extensions.test(path) && !selfHostAsset && !['LICENSE', 'NOTICE'].includes(entry.name))) {
