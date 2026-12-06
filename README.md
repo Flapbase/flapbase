@@ -103,7 +103,20 @@ AI UI builders generate great-looking prototypes, but stop before real business 
 
 ## Self-Host & Zero Lock-in
 
-Everything you build on Flapbase is backed by portable `.base` definitions and open TypeScript contracts. Run locally or eject to your own PostgreSQL anytime.
+Everything you build on Flapbase is backed by portable `.base` definitions and open TypeScript contracts. **Adopt one building block or the full stack** — all packages live in this single monorepo and share the same `.base`, bare UUID, and 4-layer contracts with zero rewrites.
+
+### Progressive Adoption (3-Step Ladder)
+
+1. **Start with one tool:** Add `site-check` or `FlapVDB` (`@flapbase/vdb`) into an existing app.
+2. **Compose a Business Blueprint:** Add full vertical capabilities via `claude mcp add` or `node bin/flap.js business inspect`.
+3. **Run & Scale:** Self-host on PostgreSQL or publish on Flapbase Cloud (`flapbase.app/<slug>` free → custom domains).
+
+| Entry Point | Best For | Upgrade Path |
+| :--- | :--- | :--- |
+| **`flap` CLI** (`@flapbase/cli`) | Local & CI validation (`flap check`, `business inspect`) | `flap init` → MCP → Cloud deploy |
+| **`@flapbase/site-check`** | 1-command SEO, structured data & LLMO check ([Guide](docs/site-check.md)) | Site composition & hosting |
+| **`@flapbase/vdb` (FlapVDB)** | Type-safe extensible business DB layer + RLS in existing apps | Admin UI & Workflow automation |
+| **`@flapbase/blueprints` + MCP** | 3-minute AI business launch (`Checkout`, `Booking`, `Courses`, `CRM`) | `flapbase.app/<slug>` → 1-Click Remix → Cloud |
 
 ### Local Starter (Node.js 22+)
 
@@ -196,6 +209,14 @@ claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
 node bin/flap.js business list
 node bin/flap.js business inspect booking-service
 ```
+
+### 単体導入から丸ごと稼働まで（Progressive Adoption）
+
+1 つのモノレポ（`Flapbase/flapbase`）から各 `@flapbase/*` 部品を共通契約（`.base` / bare UUID / 4層実行）で提供しており、**単体導入から丸ごと稼働まで書き直しなし** で段階的に拡張できます。
+
+1. **まず 1 つ入れる**: `flap check` / `@flapbase/site-check`（SEO/LLMO 検査）/ `@flapbase/vdb`（FlapVDB）
+2. **業務の型を足す**: `claude mcp add` または Business Blueprints（決済・予約・講座・CRM）
+3. **自走または Cloud で拡大**: PostgreSQL Self-Host または Flapbase Cloud（`flapbase.app/<slug>` → 独自ドメイン）
 
 ### Self-Host & Zero Lock-in（いつでも持ち出し可能）
 
