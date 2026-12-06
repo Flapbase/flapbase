@@ -35,6 +35,12 @@ No boilerplate, no local database setup required. Connect your AI agent directly
 claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
 ```
 
+**Codex:**
+
+```sh
+codex mcp add flapbase --url https://mcp.flapbase.com/mcp
+```
+
 **Cursor** (`.cursor/mcp.json`):
 
 ```json
@@ -201,6 +207,9 @@ UI だけを生成して終わりにするのではなく、**公開ページ・
 ```sh
 # Claude Code の場合
 claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
+
+# Codex の場合
+codex mcp add flapbase --url https://mcp.flapbase.com/mcp
 ```
 
 接続後、エージェントにそのまま以下を伝えてみてください：
