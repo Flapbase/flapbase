@@ -1,96 +1,40 @@
-# Flapbase — Open-Source Business Blueprints & App Foundation
+# Flapbase — Open-Source Business Blueprints & MCP Server for AI Agents
 
-**Build, launch, and operate full business applications with AI (MCP) in minutes on Cloud — or own and run them yourself with zero lock-in.**
+**Give Claude Code, Cursor & Codex real business capabilities — Checkout, Booking, Courses, CRM, and Community in 3 minutes.**
 
-Flapbase is the **"shadcn/ui for Business Apps"**: instead of handing you isolated UI components and leaving auth, DB/RLS, billing, workflows, and legal compliance to boilerplate, Flapbase provides **vertically integrated Business Blueprints** backed by an open TypeScript contract.
+*Think of it as **shadcn/ui for full-stack business apps** — not just UI, but workflows, RLS, billing, and zero lock-in.*
 
-[日本語](#日本語) · [Cloud & Self-Host](#open-core-oss-and-cloud) · [Business Blueprints](#business-blueprints) · [Agent & MCP Quickstart](#agent-quickstart) · [Roadmap](#roadmap)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![MCP Ready](https://img.shields.io/badge/MCP-Ready-10b981.svg)](#try-in-60-seconds-mcp)
+[![Flapbase Cloud](https://img.shields.io/badge/Cloud-Free%20Deploy-6366f1.svg)](https://app.flapbase.com)
 
----
-
-## Why Flapbase
-
-- **Vertical Business Blueprints, Not Just UI:** Combine UI, Workflows, Actions/Tools, DB (optional fixed core + extensible FlapVDB), RLS, billing, and region-aware legal slots (`legal-jp` / `legal-eu`).
-- **Build in Minutes via MCP, Own Forever:** Start free on Flapbase Cloud (`flapbase.app/<slug>`), upgrade to a paid Cloud plan for `*.flap.page` and custom domains across all projects, or run the portable contracts on your own PostgreSQL.
-- **Reliable Connectors & Workflows:** Integrate external SaaS and APIs safely through `ConnectorPort` + `Outbox` (idempotency keys, retries, secret isolation).
-- **4-Layer Execution Contract:** Strictly separated into `Agent` / `Workflow` / `Action` / `Tool` — keeping AI orchestration deterministic and auditable.
+[日本語](#日本語) · [Try in 60s (MCP)](#try-in-60-seconds-mcp) · [Live Blueprints](#live-business-blueprints) · [Why Flapbase](#why-flapbase-vs-ui-only-ai-builders) · [Self-Host & Zero Lock-in](#self-host--zero-lock-in) · [Roadmap](#roadmap)
 
 ---
 
-## Open Core: OSS and Cloud
-
-| Surface | Role | Public URL / Availability |
-| :--- | :--- | :--- |
-| **Flapbase OSS** *(this repo)* | Portable schemas, `.base` workflow definitions, CLI/SDK, MCP contracts, and self-host runtime | **Apache-2.0** — run locally or on your own PostgreSQL ([Self-host setup](packages/self-host/README.md)) |
-| **Flapbase Cloud** *(Free tier)* | Hosted builder, MCP endpoint, and instant publishing for prototypes & UGC | **`https://flapbase.app/<slug>`** (zero DNS overhead) |
-| **Flapbase Cloud** *(Paid tiers)* | Production business hosting, Stripe Connect billing, custom domains, and team/partner workflows | **`*.flap.page`** + **Custom Domain per project** ([Pricing & plans](https://flapbase.com)) |
-
-[Open Flapbase Cloud](https://app.flapbase.com) · [Cloud overview](https://flapbase.com)
-
----
-
-## Business Blueprints
-
-Flapbase covers a broad range of business patterns rather than forcing one vertical. Verified core patterns include:
-
-- **Paid Courses & Member Portals** (`member-ai-course`, `paid-membership`)
-- **Booking & Equipment / Facility Scheduling** (`booking-service`)
-- **Physical Inventory & Atomic Order Fulfillment** (multi-item allocation, shipment retry, cancellation restock)
-- **Digital Product Sales & Delivery** (`digital-product-sales`, `free-resource`)
-- **CRM & Case / Intake Workflows** (`customer-sales`, `customer-support`, `standard-service`)
-- **Community & Official Support** (participant sync, replies, moderation/reporting, CRM linkage)
-
-Inspect the bundled business definitions locally with Node.js 22+:
-
-```sh
-node bin/flap.js business list
-node bin/flap.js business inspect booking-service
+<!-- TODO: Replace with 30s demo GIF/video showing: 1-line MCP prompt -> 60s live site at flapbase.app/<slug> -> test checkout -> CRM inbox + AI reply draft -->
+```mermaid
+flowchart LR
+  A["1-Line Intent\n(Claude Code / Cursor)"] -->|MCP| B["Compose Blueprints\n(UI + VDB + RLS + Workflow)"]
+  B -->|60s| C["Live Business\nhttps://flapbase.app/&lt;slug&gt;"]
+  C -->|Test Checkout / Booking| D["CRM Inbox + AI Reply\n(Human Approval Gate)"]
 ```
 
-<details>
-<summary>All 11 registered workflow keys and command helper</summary>
-
-```sh
-node bin/flap.js business list | node -pe 'JSON.parse(require("node:fs").readFileSync(0)).map(b => b.businessKey).join("\n")'
-```
-
-`member-ai-course` · `standard-service` · `free-resource` · `recruitment` · `digital-product-sales` · `organization-training` · `paid-membership` · `booking-service` · `event-registration` · `customer-sales` · `customer-support`
-
-See [All 11 workflows and MCP commands](packages/business-workflows/README.md).
-
-</details>
-
 ---
 
-## Quick Start (Local Starter + Cloud MCP)
+## Try in 60 Seconds (MCP)
 
-1. Clone and start the local starter preview (Node.js 22+):
+No boilerplate, no local database setup required. Connect your AI agent directly over MCP and launch a working business to `https://flapbase.app/<slug>` for free.
 
-   ```sh
-   git clone https://github.com/Flapbase/flapbase.git
-   cd flapbase
-   node examples/cloud-starter/run.mjs
-   ```
+### 1. Connect Flapbase MCP
 
-2. Open [http://127.0.0.1:5264/](http://127.0.0.1:5264/) and customize [site.base.json](examples/cloud-starter/site.base.json).
-3. Connect your AI agent via MCP to prepare offers, compose customer-facing Apps (`app_draft_create`, `app_template_get`, `app_draft_apply`), and publish with owner approval. [Starter walkthrough](examples/cloud-starter/README.md)
-
----
-
-## Agent Quickstart
-
-Connect external AI agents (Claude Code, Cursor, Codex, etc.) to Flapbase over MCP:
-
-<details>
-<summary>MCP setup for Claude Code and Cursor</summary>
-
-For **Claude Code**, register the remote server and run `/mcp`:
+**Claude Code:**
 
 ```sh
 claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
 ```
 
-For **Cursor**, add to `.cursor/mcp.json`:
+**Cursor** (`.cursor/mcp.json`):
 
 ```json
 {
@@ -102,18 +46,85 @@ For **Cursor**, add to `.cursor/mcp.json`:
 }
 ```
 
-Workspace authorization uses OAuth (HTTPS Client ID Metadata Documents). See [Flapbase connection requirements](skills/flapbase-platform/flapbase-connect-mcp/SKILL.md) · [Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/docs/mcp).
+### 2. Paste Your First Prompt
 
-</details>
+```text
+Build a paid online consultation & booking app with CRM and publish to flapbase.app
+```
 
-### Safety, Approvals & Connectors
-- **Human-in-the-loop publishing:** Agents prepare drafts and reply candidates; owners confirm publication and customer replies in Cloud ([Execution and approval details](AGENTS.md#safety-and-approvals)).
-- **Universal Connectors:** Outbound HTTP/OpenAPI calls and notifications run through `ConnectorPort` + `Outbox` with secret isolation and idempotency keys.
-- **Pre-publish SEO & AI Check:** Run the bundled site check before publishing ([Site check guide](docs/site-check.md)).
+> Workspace authorization uses OAuth (HTTPS Client ID Metadata Documents). Agents prepare drafts, offers, and reply candidates (`app_draft_create`, `app_template_get`, `app_draft_apply`), while owners confirm live publication and customer replies in Cloud ([Execution & approvals](AGENTS.md#safety-and-approvals) · [Connection guide](skills/flapbase-platform/flapbase-connect-mcp/SKILL.md)).
 
 ---
 
-## Repository Structure & Verification
+## Live Business Blueprints
+
+Instead of wiring isolated UI blocks together, Flapbase ships **11 vertically integrated Business Blueprints** covering the core 80% of digital businesses (LP/Site, Commerce, Booking, Courses, Community, CRM) on a shared customer & billing kernel.
+
+| Pattern | What's Included | Live Demo | 1-Click Remix |
+| :--- | :--- | :--- | :--- |
+| **Paid Courses & Member AI** (`member-ai-course`) | Sales LP, checkout, lesson unlock, AI tutor grounded in course materials | [`flapbase.app` Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=member-resources) |
+| **Booking & Scheduling** (`booking-service`) | Slot availability, double-booking exclusion, reminders, CRM intake | [`flapbase.app` Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=case-registry) |
+| **Digital Product Sales** (`digital-product-sales`) | Checkout, instant entitlement & file delivery, customer portal | [`flapbase.app` Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=member-resources) |
+| **Physical Inventory & Orders** | Multi-item allocation, shipment retry, cancellation restock | [`flapbase.app` Demo](https://app.flapbase.com) | [Open Cloud](https://app.flapbase.com) |
+| **CRM & Case / Intake Portal** (`customer-sales`) | Public intake form, case pipeline, quotes, deliverables, client portal | [`flapbase.app` Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=case-registry-with-portal) |
+| **Community & Support** (`customer-support`) | Member threads, official replies, moderation, CRM linkage | [`flapbase.app` Demo](https://app.flapbase.com) | [Open Cloud](https://app.flapbase.com) |
+
+<details>
+<summary>All 11 registered workflow keys & local CLI inspection (Node.js 22+)</summary>
+
+```sh
+node bin/flap.js business list
+node bin/flap.js business inspect booking-service
+```
+
+`member-ai-course` · `standard-service` · `free-resource` · `recruitment` · `digital-product-sales` · `organization-training` · `paid-membership` · `booking-service` · `event-registration` · `customer-sales` · `customer-support`
+
+See [All 11 workflows and MCP commands](packages/business-workflows/README.md).
+
+</details>
+
+---
+
+## Why Flapbase (vs. UI-Only AI Builders)
+
+AI UI builders generate great-looking prototypes, but stop before real business operations. Flapbase connects the UI directly to a deterministic business backend:
+
+| Capability | UI-Only AI Builders | Flapbase (OSS + Cloud) |
+| :--- | :--- | :--- |
+| **Landing Page & Portal UI** | Generated React / HTML | Design-system compliant Site + Member/Operator Apps |
+| **Checkout, Booking & RLS** | DIY wiring or fragile boilerplate | **Pre-built fixed core** (exclusion locks, Stripe Connect, RLS) |
+| **Extensible Data Model** | Ad-hoc schema drift | **FlapVDB** (type-safe extensible attributes without core drift) |
+| **External Integrations** | Raw API calls in UI/handlers | **`ConnectorPort` + `Outbox`** (idempotency keys, retries, secret isolation) |
+| **Compliance & Pre-publish QA** | Manual | Region-aware legal slots (`legal-jp` / `legal-eu`) + [`site-check`](docs/site-check.md) |
+| **Ownership & Portability** | Platform lock-in | **Apache-2.0 contracts & Self-Host PostgreSQL runtime** |
+
+---
+
+## Self-Host & Zero Lock-in
+
+Everything you build on Flapbase is backed by portable `.base` definitions and open TypeScript contracts. Run locally or eject to your own PostgreSQL anytime.
+
+### Local Starter (Node.js 22+)
+
+```sh
+git clone https://github.com/Flapbase/flapbase.git
+cd flapbase
+node examples/cloud-starter/run.mjs
+```
+
+1. Open [http://127.0.0.1:5264/](http://127.0.0.1:5264/) and customize [site.base.json](examples/cloud-starter/site.base.json).
+2. Follow the [Starter walkthrough](examples/cloud-starter/README.md) or [Self-host PostgreSQL setup](packages/self-host/README.md).
+
+### 4-Layer Deterministic Execution
+
+```mermaid
+flowchart LR
+  Agent["Agent\n(Intent & Proposals)"] --> Workflow["Workflow\n(State & Approval Gates)"]
+  Workflow --> Action["Action\n(Idempotent Business Mutation)"]
+  Action --> Tool["Tool / ConnectorPort + Outbox\n(External SaaS & DB)"]
+```
+
+### Repository Structure & Verification
 
 - `packages/` — Core schemas, 11 standard business workflows, `site-check`, and `self-host` runtime
 - `examples/` — Cloud starter and site fixtures ([Examples](examples/README.md))
@@ -127,10 +138,19 @@ pnpm check:release
 
 [Architecture](docs/architecture.md) · [Supplemental Agent Guides](docs/skills.md) · [Security reports](SECURITY.md)
 
+### Cloud vs. Self-Host
+
+| Surface | Best For | Availability |
+| :--- | :--- | :--- |
+| **Flapbase OSS** *(this repo)* | Full code ownership, portable `.base` contracts, local & PostgreSQL self-hosting | **Apache-2.0** ([Self-host setup](packages/self-host/README.md)) |
+| **Flapbase Cloud (Free)** | Instant 60-second prototyping, MCP hosting, and sharing at `https://flapbase.app/<slug>` | Free tier ([Open Cloud](https://app.flapbase.com)) |
+| **Flapbase Cloud (Paid)** | Production Stripe Connect billing, `*.flap.page` & custom domains, team/partner workflows | Paid plans ([flapbase.com](https://flapbase.com)) |
+
 ---
 
 ## Roadmap
 
+- **1-Click Remix & Live Sandbox Seed:** Instant remix badges on `flapbase.app/<slug>` and pre-seeded test checkout/CRM flows for 30-second evaluation.
 - **Universal Plugins & Workflow Triggers:** Standardized inbound webhooks, notification dispatch, PDF/CSV export, scheduler jobs, and dry-run data import.
 - **Registry CLI (`npx flap init / add`):** Ejectable Vertical Slices and `flap db` (`supatool` schema integration).
 - **Business as Code (`defineBase` TS):** Typed declarative `.base` configuration with round-trip JSON IR sync and dependency-graph checks across Runtime, Site, Docs, and Tests.
@@ -143,30 +163,40 @@ Apache-2.0. [License](LICENSE) · [Notices](NOTICE)
 
 ### Flapbase とは
 
-Flapbase は、**UI・Workflow・DB（任意固定コア＋FlapVDB）・RLS・課金・法定表示** を一式にした **「ビジネス版 shadcn/ui（Business Blueprints レジストリ）」** 兼 OSS＋Cloud アプリ基盤です。
+Flapbase は、**Claude Code / Cursor / Codex などの AI エージェントに「事業を立ち上げて運営する能力」を与える OSS（Apache-2.0）＋ クラウド基盤** です。
 
-- **Cloud で 3 分公開（標準入口）：** 外部 AI エージェント（Claude Code / Cursor 等）を MCP 接続するだけで、サイト＋業務アプリを即座に構築・公開できます。サーバー構築は不要です。[Flapbase Cloudを開く](https://app.flapbase.com) · [Cloudの案内](https://flapbase.com)
-- **Zero Lock-in（OSS）：** スキーマ・Workflow 契約・スターター・セルフホストランタイムを公開しており、PostgreSQL 環境での持ち出し・自走にも対応します。[セルフホストの範囲と手順](packages/self-host/README.md)
+UI だけを生成して終わりにするのではなく、**公開ページ・決済・予約排他・講座/会員・コミュニティ・CRM・承認ワークフロー** を一式で統合した **「ビジネス版 shadcn/ui（Business Blueprints レジストリ）」** として機能します。
 
-### 公開 URL と Cloud / OSS の使い分け
+### 60 秒で試す（MCP 1 行接続）
 
-| 区分 | 公開 URL | 用途（詳細は [flapbase.com](https://flapbase.com)） |
-| :--- | :--- | :--- |
-| **OSS / Self-host** | 自前ホスト環境 | スキーマ・Workflow 契約・スターター・PostgreSQL 自走 |
-| **Cloud（無料枠）** | `https://flapbase.app/<slug>` | 試作・MCP 体験・SNS 共有（DNS 消費なし） |
-| **Cloud（有料プラン）** | 任意の `*.flap.page` ＋ **独自ドメイン** | 本番公開・独自ブランド・チーム／パートナー運用 |
-
-### 検証済みの代表ビジネス型
-
-講座販売、有料会員、予約・設備割当、物販（複数商品の同時在庫引当・出荷再送・取消在庫戻し）、デジタル商品販売・本人受取、CRM・案件対応、コミュニティ（参加者紐づけ・返信・通報・非表示）など幅広い業種・業務型をカバーしています。
+サーバー構築は不要です。手元の AI エージェントを MCP で繋ぎ、**やりたいことを 1 行伝えるだけ**で `https://flapbase.app/<slug>` に動く事業を公開できます。
 
 ```sh
-# 登録済みビジネス型の一覧・詳細確認（Node.js 22+）
+# Claude Code の場合
+claude mcp add --transport http flapbase https://mcp.flapbase.com/mcp
+```
+
+接続後、エージェントにそのまま以下を伝えてみてください：
+
+```text
+オンライン相談の予約と決済、顧客管理（CRM）を備えた事業ページを作って flapbase.app に公開して
+```
+
+> 本番公開・顧客への返信・決済設定の確定は Cloud 上でオーナーが承認する安全設計です（[設定と公開の手順](examples/cloud-starter/README.md) · [AGENTS.md](AGENTS.md)）。
+
+### 代表的なビジネス型（Business Blueprints）
+
+講座販売、有料会員、予約・設備割当、物販（同時在庫引当・出荷再送・取消在庫戻し）、デジタル商品販売・本人受取、CRM・案件ポータル、コミュニティ運営までカバーしています。
+
+```sh
+# ローカルで 11 種類のビジネス型を確認（Node.js 22+）
 node bin/flap.js business list
 node bin/flap.js business inspect booking-service
 ```
 
-### クイックスタート ＆ MCP 連携
+### Self-Host & Zero Lock-in（いつでも持ち出し可能）
+
+Cloud の無料枠（`flapbase.app/<slug>`）で即試用することも、`.base` 定義と OSS ランタイムを使って自分の PostgreSQL 環境で自走させることもできます。
 
 ```sh
 git clone https://github.com/Flapbase/flapbase.git
@@ -174,11 +204,12 @@ cd flapbase
 node examples/cloud-starter/run.mjs
 ```
 
-1. [http://127.0.0.1:5264/](http://127.0.0.1:5264/) でプレビューを開き、[site.base.json](examples/cloud-starter/site.base.json) を編集します。
-2. 上記「[Agent Quickstart](#agent-quickstart)」の手順で AI エージェントを MCP（`https://mcp.flapbase.com/mcp`）に接続し、商品準備・App 構成（`app_draft_create` / `app_template_get` / `app_draft_apply`）・公開候補の作成を行います。
-3. 公開や顧客返信の確定は Cloud 上でオーナーが確認して実行します。[設定と公開の手順](examples/cloud-starter/README.md) · [AGENTS.md](AGENTS.md)
+- プレビュー: [http://127.0.0.1:5264/](http://127.0.0.1:5264/)（設定ファイル: [site.base.json](examples/cloud-starter/site.base.json)）
+- セルフホスト手順: [packages/self-host/README.md](packages/self-host/README.md)
+- Cloud の詳細・有料プラン（`*.flap.page` / 独自ドメイン / Stripe Connect）: [flapbase.com](https://flapbase.com) · [app.flapbase.com](https://app.flapbase.com)
 
 ### 今後のロードマップ（vNext）
-- 汎用プラグイン群（受信 Webhook・通知・PDF/CSV 帳票・スケジュール・インポート）の標準カタログ整備
+- `flapbase.app/<slug>` 上の 1-Click Remix バッジ ＆ 即時ライブサンドボックス（テスト決済〜CRM 体験）
+- 汎用プラグイン群（受信 Webhook・通知・PDF/CSV 帳票・スケジュール・インポート）
 - `npx flap init / add`（Vertical Slice 配布）および `flap db`（`supatool` スキーマ統合）
 - 型付き純粋宣言 TypeScript（`defineBase`）による `.flap` → `.base` → 実動作／Site／Docs の 3 段階連動
