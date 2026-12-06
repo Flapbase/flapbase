@@ -12,7 +12,8 @@
 
 ---
 
-<!-- TODO: Replace with 30s demo GIF/video showing: 1-line MCP prompt -> 60s live site at flapbase.app/<slug> -> test checkout -> CRM inbox + AI reply draft -->
+![Flapbase 60-Second Business Launch Demo](docs/assets/flapbase-demo-en.gif)
+
 ```mermaid
 flowchart LR
   A["1-Line Intent\n(Claude Code / Cursor)"] -->|MCP| B["Compose Blueprints\n(UI + VDB + RLS + Workflow)"]
@@ -168,6 +169,8 @@ Flapbase は、**Claude Code / Cursor / Codex などの AI エージェントに
 UI だけを生成して終わりにするのではなく、**公開ページ・決済・予約排他・講座/会員・コミュニティ・CRM・承認ワークフロー** を一式で統合した **「ビジネス版 shadcn/ui（Business Blueprints レジストリ）」** として機能します。
 
 ### 60 秒で試す（MCP 1 行接続）
+
+![Flapbase 60秒ビジネス立ち上げデモ](docs/assets/flapbase-demo-ja.gif)
 
 サーバー構築は不要です。手元の AI エージェントを MCP で繋ぎ、**やりたいことを 1 行伝えるだけ**で `https://flapbase.app/<slug>` に動く事業を公開できます。
 
