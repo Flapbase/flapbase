@@ -1,6 +1,6 @@
 {
   "name": "@flapbase/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source CLI for Flapbase business blueprints, 5-capsule init, and pre-publish site checks",
   "type": "module",
   "bin": {
