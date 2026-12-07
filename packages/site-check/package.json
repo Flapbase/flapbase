@@ -2,7 +2,7 @@
   "name": "@flapbase/site-check",
   "version": "0.1.0",
   "type": "module",
-  "description": "サイト点検の純粋な規則と Node 用の取得",
+  "description": "Zero-dependency SEO, structured data, and AI-readability (LLMO) checker for public sites",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",

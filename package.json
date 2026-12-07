@@ -1,7 +1,7 @@
 {
   "name": "@flapbase/cli",
   "version": "0.1.0",
-  "description": "手元でサイトの基本と AI からの読まれ方を点検する CLI",
+  "description": "Open-source CLI for Flapbase business blueprints, 5-capsule init, and pre-publish site checks",
   "type": "module",
   "bin": {
     "flap": "bin/flap.js"
