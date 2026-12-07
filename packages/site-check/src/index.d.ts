@@ -56,3 +56,20 @@ export const RESULT_VERSION: 'flapbase.site-check/v1'
 export const WEBSITE_SEO_RULE_SET_VERSION: 'web-publication-seo/v1'
 export const WEBSITE_SEO_RULES: readonly Rule[]
 export const LIMITS: Readonly<{ html: number; robots: number; sitemap: number; files: number; totalBytes: number; depth: number }>
+export interface GuardrailConfigInput {
+  guardrails?: {
+    profile?: 'standard' | 'studio' | 'bespoke'
+    overrides?: { ui?: Partial<Record<'customPalette' | 'customTypography' | 'customLayout', boolean>> }
+  }
+  profile?: 'standard' | 'studio' | 'bespoke'
+  overrides?: { ui?: Partial<Record<'customPalette' | 'customTypography' | 'customLayout', boolean>> }
+}
+export function resolveSiteGuardrails(config?: GuardrailConfigInput): {
+  profile: 'standard' | 'studio' | 'bespoke'
+  optedOut: Record<'ui.customPalette' | 'ui.customTypography' | 'ui.customLayout', boolean>
+}
+export function inspectGuardrails(html: string, url: string, config?: GuardrailConfigInput): {
+  profile: 'standard' | 'studio' | 'bespoke'
+  layerA: (Check & { layer: 'A'; locked: true; status: 'pass' | 'fail' })[]
+  layerB: { key: string; layer: 'B'; locked: false; label: string; status: 'pass' | 'fail' | 'opted-out'; pass: boolean; reason?: string; findings: CheckFinding[] }[]
+}
