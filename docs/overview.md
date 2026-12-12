@@ -30,6 +30,7 @@
 
 ## AI-Agent Documentation Index
 
+- [concepts/obp-and-world-filter.md](concepts/obp-and-world-filter.md) — Open Business Protocol (OBP) 4 elements, World Filter & 3-Layer Blueprint Catalog
 - [concepts/business-model-graph.md](concepts/business-model-graph.md) — 10 universal business domain primitives
 - [application-development/standard-ui-patterns.md](application-development/standard-ui-patterns.md) — 14 standardized business UI patterns
 - [data-modeling/flapvdb-modeling.md](data-modeling/flapvdb-modeling.md) — FlapVDB modeling & multi-surface projection

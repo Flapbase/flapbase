@@ -14,9 +14,14 @@
 | `flap clone --from <src> --to <dest> --company <name>` | Clone workspace with company overlay tracking and scenario check |
 | `flap overlay --dir <companyDir> [--upstream <src>]` | Compare company overlay vs. upstream pack and detect conflicts |
 | `flap diff --baseline <dir> [--current <dir>]` | Structural diff across rules, surfaces, workflows, scenarios, and seeds |
+| `flap blueprint list [--layer 1\|2\|3] [--obp being\|resource\|flow\|context]` | List OBP Layer 1/2/3 Standard Blueprints |
+| `flap blueprint inspect <id>` | Inspect a Standard Blueprint and its 12-component bundle |
+| `flap compose "<requirements>" [--apply --dir <path>]` | Decompose natural-language business requirements via OBP and materialize reusable Blueprints |
 
 ## Local MCP Tools (`flap mcp`)
 
+- `blueprint_catalog_list` — Query OBP Layer 1/2/3 Standard Blueprints
+- `blueprint_compose` — Decompose natural-language requirements via OBP, compose Blueprints, and optionally materialize & validate
 - `workspace_inspect` — Structured workspace graph
 - `workspace_dependencies` — Forward & reverse dependency graph
 - `workspace_impact` — Deterministic pre-change impact report
