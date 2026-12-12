@@ -326,6 +326,8 @@ export function createCircuitRegistry({ clock: storeClock, evolution = null, ini
           lastReviewedAt: spec.monitoring?.lastReviewedAt ?? clk.now(),
         },
         frozenRecipe: structuredClone(spec.frozenRecipe ?? null),
+        adjustable: structuredClone(spec.adjustable ?? null),
+        constraints: structuredClone(spec.constraints ?? null),
         history: [{ stage, occurredAt: clk.now(), reason: 'registered' }],
       }
       circuits.set(record.id, record)
@@ -337,15 +339,74 @@ export function createCircuitRegistry({ clock: storeClock, evolution = null, ini
       return rec ? structuredClone(rec) : null
     },
 
-    promoteCircuit(id, nextStage, { reason = 'validated_improvement', frozenRecipe = undefined, clock } = {}) {
+    promoteCircuit(
+      id,
+      nextStage,
+      {
+        reason = 'validated_improvement',
+        frozenRecipe = undefined,
+        hypothesis = null,
+        evidence = null,
+        approvedBy = null,
+        testsPassed = false,
+        delegation = null,
+        budgetLimit = null,
+        adjustable = undefined,
+        constraints = undefined,
+        guardrails = undefined,
+        clock,
+      } = {},
+    ) {
       const rec = circuits.get(id)
       if (!rec) throw new Error(`CIRCUIT_NOT_FOUND:${id}`)
       if (!MATURITY_STAGES.includes(nextStage)) throw new Error(`UNKNOWN_MATURITY_STAGE:${nextStage}`)
+
+      const currentIdx = MATURITY_STAGES.indexOf(rec.stage)
+      const nextIdx = MATURITY_STAGES.indexOf(nextStage)
+      if (nextStage !== 'Explore' && nextIdx !== currentIdx + 1) {
+        throw new Error(`CIRCUIT_STAGE_SKIP_NOT_ALLOWED:${rec.stage}->${nextStage}`)
+      }
+
+      const effectiveRecipe = frozenRecipe !== undefined ? frozenRecipe : rec.frozenRecipe
+      const effectiveGuardrails = guardrails !== undefined ? guardrails : rec.metrics.guardrails
+      const effectiveConstraints = constraints !== undefined ? constraints : rec.constraints
+
+      if (nextStage === 'Experiment') {
+        if (!hypothesis && !rec.metrics.primary) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Experiment_requires_hypothesis_or_primary_metric')
+        }
+      } else if (nextStage === 'Validated') {
+        const hasSampleEvidence = Boolean(evidence && (Number(evidence.sampleSize ?? 0) > 0 || evidence.reproducible === true))
+        if (!hasSampleEvidence) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Validated_requires_experiment_evidence')
+        }
+      } else if (nextStage === 'Standardized') {
+        if (!effectiveRecipe) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Standardized_requires_frozenRecipe')
+        }
+        if (!approvedBy && !testsPassed) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Standardized_requires_approval_or_testsPassed')
+        }
+      } else if (nextStage === 'Automated') {
+        if (!effectiveRecipe) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Automated_requires_frozenRecipe')
+        }
+        if (!Array.isArray(effectiveGuardrails) || effectiveGuardrails.length === 0) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Automated_requires_monitoring_guardrails')
+        }
+        if (!delegation && budgetLimit === null && !effectiveConstraints) {
+          throw new Error('CIRCUIT_PROMOTION_EVIDENCE_MISSING:Automated_requires_delegation_or_budget_constraints')
+        }
+      }
+
       const clk = getClock(clock)
       rec.stage = nextStage
       rec.governance = MATURITY_STAGE_GOVERNANCE[nextStage]
       rec.revision += 1
       if (frozenRecipe !== undefined) rec.frozenRecipe = structuredClone(frozenRecipe)
+      if (adjustable !== undefined) rec.adjustable = structuredClone(adjustable)
+      if (constraints !== undefined) rec.constraints = structuredClone(constraints)
+      if (guardrails !== undefined) rec.metrics.guardrails = structuredClone(guardrails)
       rec.monitoring.lastReviewedAt = clk.now()
       rec.history.push({ stage: nextStage, occurredAt: clk.now(), reason })
       return structuredClone(rec)

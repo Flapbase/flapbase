@@ -20,6 +20,7 @@ Examples:
 
 Language: --lang overrides LANG; Japanese for ja, English otherwise.
 Business workflows: flap business list | inspect/local-base <business key> | prepare/run <business key> <execution key> <JSON file> | check-cloud
+Workspace governance: flap overview [--self-loop] [--json] | flap observer --input '<json>' [--json] | flap briefing [--input '<json>'] [--json] | flap growth [--months N] [--input '<json>'] [--json]
 Progressive adoption: flap wedges [--json] | flap init [dir] [--json]
 Exit codes: 0 check complete, 1 input or fetch error
 ` : `使い方: flap check <URL|HTML ファイル|フォルダ> [--lang en|ja] [--json] [--base-url <公開 URL>] [--facts price,area,booking] [--baseline <前回の json>]
@@ -31,11 +32,16 @@ Exit codes: 0 check complete, 1 input or fetch error
 
 言語: --lang を優先。LANG が ja なら日本語、それ以外は英語。
 事業ワークフロー: flap business list | inspect/local-base <事業キー> | prepare/run <事業キー> <実行キー> <入力JSON> | check-cloud
+ワークスペース統治・成長試算: flap overview [--self-loop] [--json] | flap observer --input '<json>' [--json] | flap briefing [--input '<json>'] [--json] | flap growth [--months N] [--input '<json>'] [--json]
 段階的導入・5カプセル初期化: flap wedges [--json] | flap init [dir] [--json]
 終了コード: 0 点検完了、1 取得や入力のエラー
 `
 try {
-  if (args[0] === 'wedges') {
+  if (['overview', 'observer', 'briefing', 'growth'].includes(args[0]) && !args.includes('--help') && !args.includes('-h')) {
+    const { runGovernanceCliCommand } = await import('./governance.js')
+    const out = runGovernanceCliCommand(args[0], args.slice(1))
+    process.stdout.write(out)
+  } else if (args[0] === 'wedges') {
     if (json) process.stdout.write(JSON.stringify({ wedges: PROGRESSIVE_WEDGES, capsules: FIVE_CAPSULE_DIRS }, null, 2) + '\n')
     else {
       for (const w of PROGRESSIVE_WEDGES) process.stdout.write(`${w.packageName}: ${w.role} (${w.upgradePath})\n`)

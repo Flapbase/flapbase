@@ -100,13 +100,51 @@ test('Circuit Freezing & Maturity Registry promotes recipes and reopens to Explo
     monitoring: { reviewIntervalDays: 30, reopenOnDegradation: true },
   })
 
+  // P0-6: Skipping stages (Explore -> Automated) or promoting without evidence is rejected
+  assert.throws(
+    () =>
+      registry.promoteCircuit('marketing.social_publish', 'Automated', {
+        reason: 'Premature automation',
+        frozenRecipe: null,
+        clock,
+      }),
+    /CIRCUIT_STAGE_SKIP_NOT_ALLOWED/,
+  )
+
+  registry.promoteCircuit('marketing.social_publish', 'Experiment', {
+    reason: 'Start controlled experiment',
+    hypothesis: '30s demo card doubles qualified inquiries',
+    clock,
+  })
+  assert.throws(
+    () => registry.promoteCircuit('marketing.social_publish', 'Validated', { reason: 'No data yet', clock }),
+    /CIRCUIT_PROMOTION_EVIDENCE_MISSING/,
+  )
+  registry.promoteCircuit('marketing.social_publish', 'Validated', {
+    reason: '3-week conversion lift confirmed',
+    evidence: { sampleSize: 45, reproducible: true },
+    clock,
+  })
+  assert.throws(
+    () => registry.promoteCircuit('marketing.social_publish', 'Standardized', { reason: 'No recipe', clock }),
+    /CIRCUIT_PROMOTION_EVIDENCE_MISSING/,
+  )
   const std = registry.promoteCircuit('marketing.social_publish', 'Standardized', {
     reason: 'Consistent 3-week conversion lift',
     frozenRecipe: { designTemplate: 'card-v4', motionTemplate: 'demo-30s' },
+    approvedBy: 'owner-1',
     clock,
   })
   assert.equal(std.stage, 'Standardized')
   assert.equal(std.governance.ruleStrength, 'Procedure')
+
+  const auto = registry.promoteCircuit('marketing.social_publish', 'Automated', {
+    reason: 'Bounded delegation approved',
+    delegation: { level: 'L3', ownerApproved: true },
+    clock,
+  })
+  assert.equal(auto.stage, 'Automated')
+  assert.equal(auto.governance.ruleStrength, 'Policy')
 
   // Healthy check passes
   const healthy = registry.evaluateCircuitHealth('marketing.social_publish', { acquisition_cost: 85, unsubscribe_rate: 0.01 }, { clock })

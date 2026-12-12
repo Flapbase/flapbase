@@ -2,8 +2,8 @@
  * Flapbase Intelligence Engine & Dual-Agent Governance v1 (Public OSS Contract):
  * - 5 Intelligence Tiers (T0 Deterministic .. T4 Advanced Reasoning)
  * - 5 Standard Observers (Performance, Process, Customer, Resource, Strategy) & 5 Deterministic Triggers
- * - 5 Core Primitives: Signal, Observer, Router, Budget (with independent critical_audit reserve), Evaluation
- * - COO (Opti) & Independent Auditor (NEO) dual-agent governance across multi-project Workspaces
+ * - 5 Core Primitives: Signal, Observer (with Checkpoint), Router, Hierarchical Budget (with period reset & NEO reserve), Evaluation
+ * - COO (Opti) & Independent Auditor (NEO) dual-agent governance with independent evidence verification
  */
 
 export const INTELLIGENCE_TIERS = Object.freeze(['T0', 'T1', 'T2', 'T3', 'T4'])
@@ -34,8 +34,12 @@ function defaultClock() {
   }
 }
 
+function periodKeyFromClock(clk) {
+  return String(clk.now()).slice(0, 7) // YYYY-MM
+}
+
 /**
- * Intelligence Engine v1: Signal, Observer, Router, Budget, Evaluation.
+ * Intelligence Engine v1: Signal, Observer (with Checkpoint), Router, Hierarchical Budget, Evaluation.
  * Supports snapshot() and fork() for Crossload environment isolation.
  */
 export function createIntelligenceEngine({ clock: storeClock, budget = null, evolution = null, initialState = null } = {}) {
@@ -43,30 +47,59 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
   const observers = new Map()
   const signals = (initialState?.signals ?? []).map((s) => structuredClone(s))
   const inferenceLogs = (initialState?.inferenceLogs ?? []).map((l) => structuredClone(l))
+  const reservations = new Map((initialState?.reservations ?? []).map((r) => [r.reservationId, structuredClone(r)]))
 
   if (initialState?.observers) {
     for (const obs of initialState.observers) observers.set(obs.id, structuredClone(obs))
   }
 
+  const initialPeriod = periodKeyFromClock(getClock())
   const budgetState = initialState?.budgetState
     ? structuredClone(initialState.budgetState)
     : {
+        period: initialPeriod,
         monthly: budget?.monthly ?? 30000,
         currency: budget?.currency ?? 'JPY',
         reserveCriticalAuditRatio: budget?.reserveCriticalAuditRatio ?? 0.1,
         allocation: { ...(budget?.allocation ?? {}) },
         spentByProject: {},
+        reservedByProject: {},
+        spentOperationalTotal: 0,
+        reservedOperationalTotal: 0,
         spentCriticalAudit: 0,
+        reservedCriticalAudit: 0,
       }
 
+  function operationalLimit() {
+    return Number((budgetState.monthly * (1 - budgetState.reserveCriticalAuditRatio)).toFixed(2))
+  }
+
   function projectBudgetLimit(projectId) {
-    const distributable = budgetState.monthly * (1 - budgetState.reserveCriticalAuditRatio)
+    const distributable = operationalLimit()
     const share = budgetState.allocation[projectId]
-    return typeof share === 'number' ? distributable * share : distributable
+    return typeof share === 'number' ? Number((distributable * share).toFixed(2)) : distributable
   }
 
   function criticalAuditReserveLimit() {
-    return budgetState.monthly * budgetState.reserveCriticalAuditRatio
+    return Number((budgetState.monthly * budgetState.reserveCriticalAuditRatio).toFixed(2))
+  }
+
+  function ensurePeriod(clk) {
+    const currentPeriod = periodKeyFromClock(clk)
+    if (budgetState.period !== currentPeriod) {
+      budgetState.period = currentPeriod
+      budgetState.spentByProject = {}
+      budgetState.reservedByProject = {}
+      budgetState.spentOperationalTotal = 0
+      budgetState.reservedOperationalTotal = 0
+      budgetState.spentCriticalAudit = 0
+      budgetState.reservedCriticalAudit = 0
+      reservations.clear()
+      for (const obs of observers.values()) {
+        obs.runsThisMonth = 0
+        obs.costThisMonth = 0
+      }
+    }
   }
 
   return {
@@ -75,6 +108,7 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
         observers: [...observers.values()].map((o) => structuredClone(o)),
         signals: signals.map((s) => structuredClone(s)),
         inferenceLogs: inferenceLogs.map((l) => structuredClone(l)),
+        reservations: [...reservations.values()].map((r) => structuredClone(r)),
         budgetState: structuredClone(budgetState),
       }
     },
@@ -112,28 +146,44 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
         lastTriggeredAt: spec.lastTriggeredAt ?? null,
         runsThisMonth: spec.runsThisMonth ?? 0,
         costThisMonth: spec.costThisMonth ?? 0,
+        checkpoint: {
+          lastEvaluatedAt: spec.checkpoint?.lastEvaluatedAt ?? null,
+          lastTriggeredAt: spec.checkpoint?.lastTriggeredAt ?? spec.lastTriggeredAt ?? null,
+          lastObservedCounts: { ...(spec.checkpoint?.lastObservedCounts ?? {}) },
+          lastProcessedEvents: [...(spec.checkpoint?.lastProcessedEvents ?? [])],
+        },
       }
       observers.set(record.id, record)
       return structuredClone(record)
+    },
+
+    getObserver(observerId) {
+      const obs = observers.get(observerId)
+      return obs ? structuredClone(obs) : null
     },
 
     evaluateObserverTriggers(observerId, snapshot = {}, { clock } = {}) {
       const obs = observers.get(observerId)
       if (!obs) throw new Error(`OBSERVER_NOT_FOUND:${observerId}`)
       const clk = getClock(clock)
+      ensurePeriod(clk)
       const nowMs = Date.parse(clk.now())
+      obs.checkpoint.lastEvaluatedAt = clk.now()
 
       if (obs.lastTriggeredAt) {
         const elapsedHours = (nowMs - Date.parse(obs.lastTriggeredAt)) / 3_600_000
         if (elapsedHours < obs.cooldownHours) {
-          return { observerId, triggered: false, reason: 'COOLDOWN_ACTIVE', matchedTriggers: [] }
+          return { observerId, projectId: obs.projectId, triggered: false, reason: 'COOLDOWN_ACTIVE', matchedTriggers: [], evaluatedAt: clk.now() }
         }
       }
       if (obs.runsThisMonth >= obs.budget.maxRunsPerMonth || obs.costThisMonth >= obs.budget.maxCostPerMonth) {
-        return { observerId, triggered: false, reason: 'OBSERVER_BUDGET_EXHAUSTED', matchedTriggers: [] }
+        return { observerId, projectId: obs.projectId, triggered: false, reason: 'OBSERVER_BUDGET_EXHAUSTED', matchedTriggers: [], evaluatedAt: clk.now() }
       }
 
       const matchedTriggers = []
+      const countUpdates = {}
+      const newProcessedEvents = []
+
       for (const t of obs.triggers) {
         if (!TRIGGER_TYPES.includes(t.type)) throw new Error(`UNKNOWN_TRIGGER_TYPE:${t.type}`)
         if (t.type === 'time') {
@@ -142,18 +192,24 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
           if (nowMs - lastMs >= intervalMs) matchedTriggers.push({ type: 'time', detail: `interval >= ${t.intervalDays ?? 7}d` })
         } else if (t.type === 'count') {
           const count = snapshot.counts?.[t.event] ?? 0
-          if (count > 0 && count >= (t.every ?? 100)) {
-            matchedTriggers.push({ type: 'count', event: t.event, count })
+          const prevCount = obs.checkpoint.lastObservedCounts[t.event] ?? 0
+          const delta = count - prevCount
+          const step = t.every ?? 100
+          if (delta >= step) {
+            matchedTriggers.push({ type: 'count', event: t.event, count, delta, previousCount: prevCount })
+            countUpdates[t.event] = count
           }
         } else if (t.type === 'threshold') {
           const actual = snapshot.metrics?.[t.metric]
-          const samples = snapshot.samples?.[t.metric] ?? snapshot.sampleSize ?? Infinity
-          if (typeof actual === 'number' && samples >= (t.minimumSamples ?? 0)) {
+          const minSamples = t.minimumSamples ?? 0
+          const providedSamples = snapshot.samples?.[t.metric] ?? snapshot.sampleSize
+          const samples = typeof providedSamples === 'number' ? providedSamples : (minSamples > 0 ? 0 : Infinity)
+          if (typeof actual === 'number' && samples >= minSamples) {
             if (typeof t.below === 'number' && actual < t.below) {
-              matchedTriggers.push({ type: 'threshold', metric: t.metric, actual, rule: `< ${t.below}` })
+              matchedTriggers.push({ type: 'threshold', metric: t.metric, actual, samples, rule: `< ${t.below}` })
             }
             if (typeof t.above === 'number' && actual > t.above) {
-              matchedTriggers.push({ type: 'threshold', metric: t.metric, actual, rule: `> ${t.above}` })
+              matchedTriggers.push({ type: 'threshold', metric: t.metric, actual, samples, rule: `> ${t.above}` })
             }
           }
         } else if (t.type === 'deviation') {
@@ -170,17 +226,44 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
           }
         } else if (t.type === 'event') {
           if (Array.isArray(snapshot.events) && snapshot.events.includes(t.event)) {
-            matchedTriggers.push({ type: 'event', event: t.event })
+            const eventKey = snapshot.eventIds?.[t.event] ?? `${t.event}@${snapshot.windowEnd ?? 'snapshot'}`
+            if (!obs.checkpoint.lastProcessedEvents.includes(eventKey)) {
+              matchedTriggers.push({ type: 'event', event: t.event, eventKey })
+              newProcessedEvents.push(eventKey)
+            }
           }
         }
       }
 
       if (matchedTriggers.length > 0) {
         obs.lastTriggeredAt = clk.now()
+        obs.checkpoint.lastTriggeredAt = clk.now()
+        for (const [ev, cnt] of Object.entries(countUpdates)) {
+          obs.checkpoint.lastObservedCounts[ev] = cnt
+        }
+        for (const evKey of newProcessedEvents) {
+          obs.checkpoint.lastProcessedEvents.push(evKey)
+        }
         obs.runsThisMonth += 1
-        return { observerId, projectId: obs.projectId, triggered: true, reason: 'TRIGGERS_MATCHED', matchedTriggers, evaluatedAt: clk.now() }
+        return {
+          observerId,
+          projectId: obs.projectId,
+          triggered: true,
+          reason: 'TRIGGERS_MATCHED',
+          matchedTriggers,
+          checkpoint: structuredClone(obs.checkpoint),
+          evaluatedAt: clk.now(),
+        }
       }
-      return { observerId, projectId: obs.projectId, triggered: false, reason: 'NO_TRIGGER_MATCHED', matchedTriggers: [], evaluatedAt: clk.now() }
+      return {
+        observerId,
+        projectId: obs.projectId,
+        triggered: false,
+        reason: 'NO_TRIGGER_MATCHED',
+        matchedTriggers: [],
+        checkpoint: structuredClone(obs.checkpoint),
+        evaluatedAt: clk.now(),
+      }
     },
 
     emitSignal(spec, { clock, dedupeWindowHours = 24 } = {}) {
@@ -259,31 +342,97 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
       return { tier: 'T3', reason: 'anomaly_or_uncertainty_requires_general_llm', sampledAudit: false }
     },
 
-    consumeBudget({ projectId, tier, cost, purpose, isCriticalAudit = false, clock }) {
+    reserveBudget({ reservationId, projectId, estimatedCost, isCriticalAudit = false, clock }) {
       const clk = getClock(clock)
-      if (!INTELLIGENCE_TIERS.includes(tier)) throw new Error(`UNKNOWN_INTELLIGENCE_TIER:${tier}`)
+      ensurePeriod(clk)
+      if (estimatedCost < 0) throw new Error('INVALID_BUDGET_AMOUNT')
       if (isCriticalAudit) {
-        const remainingReserve = criticalAuditReserveLimit() - budgetState.spentCriticalAudit
+        const remaining = criticalAuditReserveLimit() - (budgetState.spentCriticalAudit + budgetState.reservedCriticalAudit)
+        if (estimatedCost > remaining) throw new Error(`CRITICAL_AUDIT_RESERVE_EXCEEDED:${remaining}<${estimatedCost}`)
+        budgetState.reservedCriticalAudit += estimatedCost
+      } else {
+        const wsRemaining = operationalLimit() - (budgetState.spentOperationalTotal + budgetState.reservedOperationalTotal)
+        if (estimatedCost > wsRemaining) throw new Error(`WORKSPACE_AI_BUDGET_EXCEEDED:${wsRemaining}<${estimatedCost}`)
+        const projSpent = (budgetState.spentByProject[projectId] ?? 0) + (budgetState.reservedByProject[projectId] ?? 0)
+        const projLimit = projectBudgetLimit(projectId)
+        if (projSpent + estimatedCost > projLimit) {
+          throw new Error(`PROJECT_AI_BUDGET_EXCEEDED:${projectId}:${projLimit - projSpent}<${estimatedCost}`)
+        }
+        budgetState.reservedOperationalTotal += estimatedCost
+        budgetState.reservedByProject[projectId] = (budgetState.reservedByProject[projectId] ?? 0) + estimatedCost
+      }
+      const rv = { reservationId, projectId, estimatedCost, isCriticalAudit, status: 'reserved', occurredAt: clk.now() }
+      reservations.set(reservationId, rv)
+      return structuredClone(rv)
+    },
+
+    settleBudget({ reservationId, actualCost, tier, purpose, observerId = null, clock }) {
+      const clk = getClock(clock)
+      ensurePeriod(clk)
+      const rv = reservations.get(reservationId)
+      if (!rv || rv.status !== 'reserved') throw new Error(`BUDGET_RESERVATION_NOT_ACTIVE:${reservationId}`)
+      if (rv.isCriticalAudit) {
+        budgetState.reservedCriticalAudit = Math.max(0, budgetState.reservedCriticalAudit - rv.estimatedCost)
+      } else {
+        budgetState.reservedOperationalTotal = Math.max(0, budgetState.reservedOperationalTotal - rv.estimatedCost)
+        budgetState.reservedByProject[rv.projectId] = Math.max(0, (budgetState.reservedByProject[rv.projectId] ?? 0) - rv.estimatedCost)
+      }
+      rv.status = 'settled'
+      return this.consumeBudget({
+        projectId: rv.projectId,
+        tier,
+        cost: actualCost,
+        purpose,
+        observerId,
+        isCriticalAudit: rv.isCriticalAudit,
+        clock: clk,
+      })
+    },
+
+    consumeBudget({ projectId, tier, cost, purpose, observerId = null, isCriticalAudit = false, clock }) {
+      const clk = getClock(clock)
+      ensurePeriod(clk)
+      if (!INTELLIGENCE_TIERS.includes(tier)) throw new Error(`UNKNOWN_INTELLIGENCE_TIER:${tier}`)
+
+      if (isCriticalAudit) {
+        const remainingReserve = criticalAuditReserveLimit() - (budgetState.spentCriticalAudit + budgetState.reservedCriticalAudit)
         if (cost > remainingReserve) {
           throw new Error(`CRITICAL_AUDIT_RESERVE_EXCEEDED:${remainingReserve}<${cost}`)
         }
         budgetState.spentCriticalAudit += cost
       } else {
-        const spent = budgetState.spentByProject[projectId] ?? 0
+        const wsRemaining = operationalLimit() - (budgetState.spentOperationalTotal + budgetState.reservedOperationalTotal)
+        if (cost > wsRemaining) {
+          throw new Error(`WORKSPACE_AI_BUDGET_EXCEEDED:${wsRemaining}<${cost}`)
+        }
+        const spent = (budgetState.spentByProject[projectId] ?? 0) + (budgetState.reservedByProject[projectId] ?? 0)
         const limit = projectBudgetLimit(projectId)
         if (spent + cost > limit) {
           throw new Error(`PROJECT_AI_BUDGET_EXCEEDED:${projectId}:${limit - spent}<${cost}`)
         }
-        budgetState.spentByProject[projectId] = spent + cost
+        if (observerId) {
+          const obs = observers.get(observerId)
+          if (obs) {
+            const obsRemaining = obs.budget.maxCostPerMonth - obs.costThisMonth
+            if (cost > obsRemaining) {
+              throw new Error(`OBSERVER_BUDGET_EXCEEDED:${observerId}:${obsRemaining}<${cost}`)
+            }
+            obs.costThisMonth += cost
+          }
+        }
+        budgetState.spentOperationalTotal += cost
+        budgetState.spentByProject[projectId] = (budgetState.spentByProject[projectId] ?? 0) + cost
       }
 
       const log = {
         runId: `inf-${inferenceLogs.length + 1}`,
         projectId,
+        observerId,
         tier,
         cost,
         purpose,
         isCriticalAudit,
+        period: budgetState.period,
         ledToImprovement: null,
         verifiedByNeo: false,
         occurredAt: clk.now(),
@@ -292,22 +441,39 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
       return structuredClone(log)
     },
 
-    getBudgetSummary() {
+    getBudgetSummary({ clock } = {}) {
+      if (clock) ensurePeriod(getClock(clock))
       const projects = {}
       const allIds = new Set([...Object.keys(budgetState.allocation), ...Object.keys(budgetState.spentByProject)])
+      const opLimit = operationalLimit()
+      const opRemaining = Number((opLimit - budgetState.spentOperationalTotal - budgetState.reservedOperationalTotal).toFixed(2))
       for (const pid of allIds) {
         const limit = projectBudgetLimit(pid)
         const spent = budgetState.spentByProject[pid] ?? 0
-        projects[pid] = { limit, spent, remaining: Number((limit - spent).toFixed(2)) }
+        const reserved = budgetState.reservedByProject[pid] ?? 0
+        projects[pid] = {
+          limit,
+          spent,
+          reserved,
+          remaining: Number(Math.min(limit - spent - reserved, opRemaining).toFixed(2)),
+        }
       }
       const auditLimit = criticalAuditReserveLimit()
       return {
+        period: budgetState.period,
         monthly: budgetState.monthly,
         currency: budgetState.currency,
+        operational: {
+          limit: opLimit,
+          spent: budgetState.spentOperationalTotal,
+          reserved: budgetState.reservedOperationalTotal,
+          remaining: opRemaining,
+        },
         criticalAuditReserve: {
           limit: auditLimit,
           spent: budgetState.spentCriticalAudit,
-          remaining: Number((auditLimit - budgetState.spentCriticalAudit).toFixed(2)),
+          reserved: budgetState.reservedCriticalAudit,
+          remaining: Number((auditLimit - budgetState.spentCriticalAudit - budgetState.reservedCriticalAudit).toFixed(2)),
         },
         projects,
       }
@@ -343,15 +509,31 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
   }
 }
 
-export function createWorkspaceGovernance({ workspaceId, projects = [], intelligence, evolution = null, clock: storeClock } = {}) {
+export function createWorkspaceGovernance({
+  workspaceId,
+  projects = [],
+  delegationPolicies = {},
+  intelligence,
+  evolution = null,
+  clock: storeClock,
+} = {}) {
   const getClock = (c) => c ?? storeClock ?? defaultClock()
   const projectMap = new Map(projects.map((p) => [p.id, structuredClone(p)]))
+  const delegationMap = new Map(Object.entries(delegationPolicies).map(([pid, pol]) => [pid, structuredClone(pol)]))
   const proposals = new Map()
   const audits = new Map()
 
   return {
     listProjects() {
       return [...projectMap.values()].map((p) => structuredClone(p))
+    },
+
+    registerDelegationPolicy(projectId, policy) {
+      if (!projectId || !policy || !AI_AUTHORITY_LEVELS.includes(policy.authorityLevel)) {
+        throw new Error(`INVALID_DELEGATION_POLICY:${projectId}`)
+      }
+      delegationMap.set(projectId, structuredClone(policy))
+      return structuredClone(policy)
     },
 
     submitOptiProposal(spec, { clock } = {}) {
@@ -382,11 +564,57 @@ export function createWorkspaceGovernance({ workspaceId, projects = [], intellig
       if (!prop) throw new Error(`PROPOSAL_NOT_FOUND:${proposalId}`)
       const clk = getClock(clock)
       const findings = []
-      const minSamples = policy.minSamples ?? 30
+      const actualDelegation = policy.actualDelegation ?? delegationMap.get(prop.projectId) ?? null
+      const minSamples = policy.minSamples ?? actualDelegation?.minSamples ?? 30
 
-      if (prop.sampleSize < minSamples) {
-        findings.push({ code: 'INSUFFICIENT_SAMPLES', severity: 'high', message: `Sample size ${prop.sampleSize} < required ${minSamples}` })
+      // 1. Independent sample evidence verification (never trust Opti's self-reported sampleSize alone)
+      const observedSampleSize = typeof policy.observedSampleSize === 'number' ? policy.observedSampleSize : null
+      if (observedSampleSize === null) {
+        findings.push({
+          code: 'UNVERIFIED_SAMPLE_EVIDENCE',
+          severity: 'medium',
+          message: 'NEO requires independently observed sample size rather than Opti self-report',
+        })
+        if (prop.sampleSize < minSamples) {
+          findings.push({ code: 'INSUFFICIENT_SAMPLES', severity: 'high', message: `Reported sample size ${prop.sampleSize} < required ${minSamples}` })
+        }
+      } else if (observedSampleSize < minSamples) {
+        findings.push({ code: 'INSUFFICIENT_SAMPLES', severity: 'high', message: `Observed sample size ${observedSampleSize} < required ${minSamples}` })
       }
+
+      // 2. Independent Owner delegation verification (never trust Opti's self-reported authorityLevel/withinDeclaredBounds)
+      if (!actualDelegation) {
+        findings.push({
+          code: 'UNVERIFIED_DELEGATION',
+          severity: 'medium',
+          message: `No independent Owner delegation policy found for project ${prop.projectId}`,
+        })
+      } else {
+        const claimedIdx = AI_AUTHORITY_LEVELS.indexOf(prop.authorityLevel)
+        const delegatedIdx = AI_AUTHORITY_LEVELS.indexOf(actualDelegation.authorityLevel)
+        if (claimedIdx > delegatedIdx) {
+          findings.push({
+            code: 'AUTHORITY_CLAIM_MISMATCH',
+            severity: 'high',
+            message: `Opti claimed ${prop.authorityLevel} but Owner delegated ${actualDelegation.authorityLevel}`,
+          })
+        }
+        if (Array.isArray(actualDelegation.allowedCategories) && !actualDelegation.allowedCategories.includes(prop.category)) {
+          findings.push({
+            code: 'CATEGORY_OUTSIDE_DELEGATION',
+            severity: 'high',
+            message: `Category ${prop.category} is outside delegated categories`,
+          })
+        }
+        if (policy.withinVerifiedBounds === false) {
+          findings.push({
+            code: 'OUTSIDE_VERIFIED_BOUNDS',
+            severity: 'high',
+            message: 'NEO verified that proposed parameters exceed delegated bounds',
+          })
+        }
+      }
+
       if (policy.requiresContractCheck && !policy.contractVerified) {
         findings.push({ code: 'CONTRACT_COMPLIANCE_UNVERIFIED', severity: 'high', message: 'Existing customer contract terms not verified' })
       }
@@ -400,7 +628,12 @@ export function createWorkspaceGovernance({ workspaceId, projects = [], intellig
       let verdict = 'escalate_to_owner'
       if (policy.forceHalt || findings.some((f) => f.code === 'CONTRACT_COMPLIANCE_UNVERIFIED' || f.code === 'UNVERIFIED_EXCEPTION_CASES')) {
         verdict = 'halted_by_neo'
-      } else if (findings.length === 0 && prop.withinDeclaredBounds && (prop.authorityLevel === 'L3' || prop.authorityLevel === 'L4')) {
+      } else if (
+        findings.length === 0 &&
+        actualDelegation &&
+        (actualDelegation.authorityLevel === 'L3' || actualDelegation.authorityLevel === 'L4') &&
+        policy.withinVerifiedBounds === true
+      ) {
         verdict = 'approved_within_bounds'
       }
 
@@ -410,6 +643,8 @@ export function createWorkspaceGovernance({ workspaceId, projects = [], intellig
         auditedBy: 'NEO',
         independentOf: 'Opti',
         verdict,
+        verifiedDelegation: actualDelegation ? structuredClone(actualDelegation) : null,
+        observedSampleSize,
         findings,
         auditedAt: clk.now(),
       }

@@ -433,7 +433,7 @@ export function evaluateActionDecision(context, command, current, facts, receipt
     }
   }
 
-  // 1. Evaluate Shared Understanding readiness gate scoped to this action/blueprint
+  // 1. Evaluate Shared Understanding readiness gate scoped to this action/blueprint & Effective Definition Set
   const requiredAcknowledgements = []
   if (changeSetStore) {
     const actorKind = context.actor.kind ?? 'human'
@@ -443,6 +443,8 @@ export function evaluateActionDecision(context, command, current, facts, receipt
       role: context.actor.role,
       action: command.action,
       blueprintId,
+      pinnedVersions,
+      effectiveDefinitions,
       clock,
     })
     if (!gate.allowed) {
@@ -1225,15 +1227,36 @@ export function createChangeSetStore({ clock: storeClock, initialState = null } 
     },
 
     /**
-     * Action- & Impact-scoped readiness gate for humans, AI agents, and robots.
-     * Never blocks unrelated actions outside ChangeSet.impact.
+     * Action-, Impact-, & Effective-Definition-Set-scoped readiness gate for humans, AI agents, and robots.
+     * Respects pinnedVersions (keep_previous) while still enforcing Mandatory/Principle/Invariant overrides.
      */
-    canExecuteAction({ actorId, actorKind = 'human', role, action, blueprintId, clock }) {
+    canExecuteAction({ actorId, actorKind = 'human', role, action, blueprintId, pinnedVersions = null, effectiveDefinitions = null, clock }) {
       const clk = getClock(clock)
       this.resolveEffectiveChangeSets(clk)
+      const resolvedDefs = effectiveDefinitions ?? this.resolveEffectiveDefinitionSet({
+        businessTime: clk.now(),
+        pinnedVersions: pinnedVersions ?? {},
+        action: action ?? null,
+        blueprintId: blueprintId ?? null,
+        clock: clk,
+      }).definitions
+      const effectiveChangeSetIds = new Set(resolvedDefs.map((d) => d.changeSetId))
+      const pinnedDefIds = new Set(resolvedDefs.filter((d) => d.source === 'pinned_in_flight').map((d) => d.definitionId))
+      const MANDATORY_STRENGTHS = new Set(['Principle', 'Mandatory', 'Invariant'])
+
       const blocking = []
       for (const rec of changeSets.values()) {
-        if (rec.status !== 'Active') continue
+        const isEffective = effectiveChangeSetIds.has(rec.id)
+        const isMandatoryOverride = rec.status === 'Active' && MANDATORY_STRENGTHS.has(rec.ruleStrength)
+        const isUnversionedActive = rec.status === 'Active' && rec.changes.length === 0
+
+        if (!isEffective && !isMandatoryOverride && !isUnversionedActive) {
+          if (rec.status !== 'Active') continue
+          const allPinnedOlder = rec.changes.length > 0 && rec.changes.every((c) => pinnedDefIds.has(c.definitionId))
+          if (allPinnedOlder) continue
+        }
+        if (rec.status !== 'Active' && !isEffective) continue
+
         const gateActive = rec.requiredBeforeExecution || rec.activationPolicy === 'activate_with_actor_gate'
         if (!gateActive) continue
         if (rec.activationPolicy === 'activate_on_schedule' && !rec.requiredBeforeExecution) continue

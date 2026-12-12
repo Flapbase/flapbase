@@ -536,6 +536,93 @@ test('Behavioral E2E (6 cases): Declarative rule change alters actual business d
   assert.equal(verifiedAi.ruleEvaluations[0].outcome.action, 'restock')
 })
 
+test('P0-4 regression: pinned in-flight case (keep_previous) is allowed for unacknowledged v2 staff, while Mandatory v2 still blocks immediately', () => {
+  const clock = createVirtualClock('2026-12-01T00:00:00.000Z')
+  const changeSets = createChangeSetStore({ clock })
+
+  changeSets.createChangeSet({
+    id: 'cs-v1',
+    title: 'Baseline v1',
+    reason: 'Initial policy',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_on_schedule',
+    effectiveAt: '2026-12-01T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    changes: ['rule.shipping@1'],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+  })
+  changeSets.transitionChangeSet('cs-v1', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-v1', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-v1', 'Scheduled', { clock })
+  changeSets.resolveEffectiveChangeSets(clock)
+
+  changeSets.createChangeSet({
+    id: 'cs-v2',
+    title: 'Updated Policy v2',
+    reason: 'New workflow for new cases',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_with_actor_gate',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    acknowledgementLevel: 'L2',
+    requiredBeforeExecution: true,
+    changes: ['rule.shipping@2'],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+  })
+  changeSets.transitionChangeSet('cs-v2', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-v2', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-v2', 'Scheduled', { clock })
+
+  clock.setNow('2026-12-14T09:00:00.000Z')
+  const ctx = createExecutionContext({
+    workspaceId: W,
+    projectId: P,
+    environmentKind: 'crossload',
+    clock,
+    actor: { id: B, kind: 'human', role: 'assignee', authorized: true },
+    changeSets,
+  })
+  const cmd = { action: 'assignment.start', id: C, idempotency_key: 'pin-1', expected_version: 1, payload: {} }
+  const cur = { workspace: W, project: P, id: C, status: 'assigned', version: 1 }
+
+  // Unpinned new case is blocked for unacknowledged staff B
+  const unpinned = evaluateActionDecision(ctx, cmd, cur, { is_assignee: true })
+  assert.equal(unpinned.allowed, false)
+  assert.equal(unpinned.reasons[0].code, 'CHANGE_SET_ACK_REQUIRED')
+
+  // In-flight case pinned to v1 is ALLOWED for staff B because v2 does not apply to this pinned case
+  const pinnedV1 = evaluateActionDecision(ctx, cmd, cur, { is_assignee: true }, new Map(), {
+    pinnedVersions: { 'rule.shipping': 1 },
+  })
+  assert.equal(pinnedV1.allowed, true)
+  assert.deepEqual(pinnedV1.appliedRuleRefs, ['rule.shipping@1'])
+  assert.deepEqual(pinnedV1.appliedChangeSetRefs, ['cs-v1'])
+
+  // Mandatory safety/legal rule overrides keep_previous and blocks even pinned cases until acknowledged
+  changeSets.createChangeSet({
+    id: 'cs-mandatory-v3',
+    title: 'Mandatory legal compliance v3',
+    reason: 'Immediate regulatory requirement',
+    ruleStrength: 'Mandatory',
+    activationPolicy: 'activate_with_actor_gate',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    inFlightPolicy: 'apply_immediately',
+    acknowledgementLevel: 'L2',
+    requiredBeforeExecution: true,
+    changes: ['rule.shipping@3'],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+  })
+  changeSets.transitionChangeSet('cs-mandatory-v3', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-mandatory-v3', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-mandatory-v3', 'Scheduled', { clock })
+
+  const pinnedUnderMandatory = evaluateActionDecision(ctx, cmd, cur, { is_assignee: true }, new Map(), {
+    pinnedVersions: { 'rule.shipping': 1 },
+  })
+  assert.equal(pinnedUnderMandatory.allowed, false)
+  assert.equal(pinnedUnderMandatory.reasons[0].code, 'CHANGE_SET_ACK_REQUIRED')
+})
+
 test('P0-4: setup.mjs connects 092-095 idempotent migrations for upgrading older 092 databases', () => {
   const setupSrc = readFileSync(resolve(import.meta.dirname, '../packages/self-host/setup.mjs'), 'utf8')
   for (const file of [
