@@ -74,7 +74,7 @@ try {
     })
     process.stdout.write(JSON.stringify(output, null, 2) + '\n')
   } else if (args.length === 0 || args.includes('--help') || args.includes('-h')) process.stdout.write(help())
-  else if (args.length === 1 && args[0] === '--version') process.stdout.write('0.1.1\n')
+  else if (args.length === 1 && args[0] === '--version') process.stdout.write('0.1.2\n')
   else {
     const [command, input, ...options] = args
     if (command !== 'check' || !input || input.startsWith('-')) throw new Error('点検する URL、HTML ファイル、フォルダを指定してください。')

@@ -17,9 +17,43 @@ flowchart LR
   C --> D["Portable Build\n(Workers / Node / Static Site)"]
 ```
 
+## Try in 60 Seconds (1 Command)
+
+Run a pre-publish SEO, structured data, and AI-readability check on any local folder, HTML file, or live URL immediately after install:
+
+```sh
+npx @flapbase/cli check ./examples/travel-broken --lang en
+```
+
+Expected output:
+
+```text
+Problems to fix before publishing: 7
+1. The publish folder contains .env (1 page: .env). Fix: Remove .env from the publish folder.
+2. An HTTPS page loads an HTTP resource (1 page: index.html). Fix: Use HTTPS for the resource URL.
+3. A public page has noindex (3 pages: en/index.html, index.html, rates.html). Fix: Remove noindex from the shared head.
+4. A booking, contact or purchase link is broken (1 page: index.html). Fix: Point the link or form to an existing public page.
+5. Address details do not match (4 pages: booking.html, en/index.html, index.html, rates.html). Fix: Use the same details in page text, translations and JSON-LD.
+6. Price details do not match (3 pages: booking.html, en/index.html, index.html). Fix: Use the same details in page text, translations and JSON-LD.
+7. The initial HTML has no price (1 page: rates.html). Fix: Add the price to the page text or JSON-LD.
+```
+
+You can also inspect the 11 built-in business workflows or initialize the 5-capsule workspace layout locally:
+
+```sh
+npx @flapbase/cli business list
+npx @flapbase/cli init ./my-app
+```
+
 ## Try in 60 Seconds (MCP)
 
 Connect your AI agent directly over MCP and launch a working business app to Flapbase Cloud for free, or run everything locally with zero external dependencies.
+
+| Endpoint Role | URL | Auth |
+| :--- | :--- | :--- |
+| **Workspace (Main)** | `https://mcp.flapbase.com/mcp` | OAuth required |
+| **Public Read-Only** | `https://mcp.flapbase.com/public/mcp` | None |
+| **Join / Onboarding** | `https://mcp.flapbase.com/join/mcp` | None |
 
 ### 1. Connect Flapbase MCP
 
@@ -200,21 +234,27 @@ Flapbase は、**宣言的な定義（`flapbase/`）から業務アプリと公�
 - **公開サイトと認証アプリの明確な分離**: `src/pages/<route>/`（認証不要・SSG/SSR 対応の公開サイト）と `src/app/<route>/`（認証・RBAC 配下の業務アプリ）をフォルダ単位で分離し、軽量な `route.json` ＋ 標準 TypeScript の `page.ts` だけで安全にカスタム実装できます。
 - **リバースドメイン名前空間によるレジストリ配布 (`com.flapbase.*`)**: Pack・公開サイトテンプレート・Theme・Feature・Connector を CLI から分離した `registry/`（ローカル／リモート HTTPS 両対応）で配布し、拡張コードは `src/modules/<publisher>/`・`src/connectors/<publisher>/` へ発行者単位で隔離配置します。
 
-### クイックスタート
+### クイックスタート（インストール直後の 1 コマンド）
 
 ```sh
-# 1. 公式配布物（com.flapbase.*）の一覧確認
-flap registry list
+# 公開前のサイト・HTML・フォルダを 1 コマンドで点検
+npx @flapbase/cli check ./examples/travel-broken --lang ja
+```
 
-# 2. 必要な Pack・Theme・公開サイトテンプレートを導入
-flap add com.flapbase.pack.crm com.flapbase.theme.warm-clinic com.flapbase.template.landing-site
+期待する出力例：
 
-# 3. ローカルプレビュー起動（/ = アプリ、/_dev = スタジオ、/home 等 = 公開サイト）
-flap dev
+```text
+公開前に直すべき問題が 7 件
+1. 公開用フォルダに .env が混ざっています（1ページ: .env）。直す所: .env を公開用フォルダから外します。
+2. HTTPS のページが HTTP の資源を読んでいます（1ページ: index.html）。直す所: 資源の URL を HTTPS に直します。
+3. 公開するページに noindex が指定されています（3ページ: en/index.html、index.html、rates.html）。直す所: 共通の head にある noindex を外します。
+```
 
-# 4. ルール検証 & 本番可搬ビルド（Workers / Node / 静的サイト一括出力）
-flap rules check
-flap build --target all
+続けて 11 種類の事業ワークフロー確認や 5 カプセル構成の初期化も行えます。
+
+```sh
+npx @flapbase/cli business list
+npx @flapbase/cli init ./my-app
 ```
 
 ### MCP 1 行接続（Cloud で 60 秒試用）
