@@ -133,3 +133,59 @@ test('Stateful governance-state.json persistence across observer --workspace and
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('Governance scripts (governance-metrics.mjs + governance-cycle.mjs) ingest metrics and run full persisted cycle', async () => {
+  const { recordMetricsSnapshot } = await import('../scripts/governance-metrics.mjs')
+  const { runGovernanceCycle } = await import('../scripts/governance-cycle.mjs')
+  const { existsSync, readFileSync } = await import('node:fs')
+  const dir = mkdtempSync(join(tmpdir(), 'flap-oss-cycle-'))
+  try {
+    mkdirSync(join(dir, 'flapbase/metrics'), { recursive: true })
+    writeFileSync(
+      join(dir, 'flapbase/governance.json'),
+      JSON.stringify(
+        {
+          version: 1,
+          projects: [{ id: 'demo-app', name: 'Demo App', primaryGoal: 'Activation' }],
+          budget: { monthly: 10000, currency: 'JPY', reserveCriticalAuditRatio: 0.1, allocation: { 'demo-app': 1 } },
+          observers: [
+            {
+              id: 'obs-demo-count',
+              projectId: 'demo-app',
+              observerType: 'Performance',
+              cooldownHours: 1,
+              triggers: [{ type: 'count', event: 'signup.completed', every: 10 }],
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    )
+
+    recordMetricsSnapshot({
+      workspaceRoot: dir,
+      projectId: 'demo-app',
+      counts: [['signup.completed', 12]],
+      nowIso: '2026-12-12T00:00:00.000Z',
+    })
+    const day1 = runGovernanceCycle({
+      workspaceRoot: dir,
+      nowIso: '2026-12-12T09:00:00.000Z',
+      outPath: 'flapbase/.local/briefing-latest.md',
+    })
+    assert.equal(day1.observers.triggeredCount, 1)
+    assert.ok(day1.markdownPath && existsSync(day1.markdownPath))
+    assert.match(readFileSync(day1.markdownPath, 'utf8'), /obs-demo-count/)
+
+    const day2 = runGovernanceCycle({
+      workspaceRoot: dir,
+      nowIso: '2026-12-13T09:00:00.000Z',
+    })
+    assert.equal(day2.observers.triggeredCount, 0)
+    assert.ok(day2.briefing.briefing.issues.length >= 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

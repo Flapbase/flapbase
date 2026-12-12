@@ -31,7 +31,13 @@
     "check:release": "node scripts/check-release.mjs",
     "check:pack": "node scripts/check-pack.mjs",
     "check:cloud": "node scripts/compare-cloud.mjs",
-    "flap": "node bin/flap.js"
+    "flap": "node bin/flap.js",
+    "gov:overview": "node bin/flap.js overview",
+    "gov:observer": "node bin/flap.js observer --workspace",
+    "gov:briefing": "node bin/flap.js briefing",
+    "gov:growth": "node bin/flap.js growth",
+    "gov:metrics": "node scripts/governance-metrics.mjs",
+    "gov:cycle": "node scripts/governance-cycle.mjs"
   },
   "pnpm": {
     "overrides": {
