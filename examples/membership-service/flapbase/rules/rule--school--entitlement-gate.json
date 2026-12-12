@@ -1,0 +1,17 @@
+{
+  "id": "rule:school:entitlement-gate",
+  "title": "残受講チケット0枚の会員予約をブロックする",
+  "ruleClass": "invariant",
+  "summary": "有効な利用権（remaining_credits >= 1）を持たない会員の予約確定を防止する。",
+  "targetEntity": "school:bookings",
+  "targetAction": "confirm_booking",
+  "condition": {
+    "field": "remaining_credits",
+    "op": "lte",
+    "value": 0
+  },
+  "effect": {
+    "reject": true,
+    "errorCode": "ENTITLEMENT_EXHAUSTED"
+  }
+}

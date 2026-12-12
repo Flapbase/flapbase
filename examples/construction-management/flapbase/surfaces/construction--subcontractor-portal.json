@@ -1,0 +1,41 @@
+{
+  "surfaceId": "construction:subcontractor-portal",
+  "title": "協力会社・現場報告ポータル",
+  "audience": "partner",
+  "vdbRef": {
+    "blueprintId": "construction:site_reports"
+  },
+  "defaultView": "portal",
+  "standardPatterns": [
+    "portal",
+    "mobile-form",
+    "calendar"
+  ],
+  "fields": [
+    {
+      "key": "project_id",
+      "label": "対象工事",
+      "type": "relation"
+    },
+    {
+      "key": "report_date",
+      "label": "作業日",
+      "type": "date"
+    },
+    {
+      "key": "site_note",
+      "label": "作業報告",
+      "type": "text"
+    },
+    {
+      "key": "photo_url",
+      "label": "現場写真",
+      "type": "url"
+    },
+    {
+      "key": "assignee",
+      "label": "現場担当",
+      "type": "text"
+    }
+  ]
+}

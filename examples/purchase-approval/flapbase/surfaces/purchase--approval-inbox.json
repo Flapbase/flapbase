@@ -1,0 +1,60 @@
+{
+  "surfaceId": "purchase:approval-inbox",
+  "title": "購買稟議・承認待ちインボックス",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "procurement:purchase_requests"
+  },
+  "defaultView": "inbox",
+  "standardPatterns": [
+    "inbox",
+    "master-detail",
+    "data-grid",
+    "record-detail"
+  ],
+  "previewRuleIds": [
+    "rule:purchase:manager-approval",
+    "rule:purchase:approve-rbac"
+  ],
+  "fields": [
+    {
+      "key": "title",
+      "label": "申請件名",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "department_id",
+      "label": "申請部署",
+      "type": "relation"
+    },
+    {
+      "key": "vendor_id",
+      "label": "発注先",
+      "type": "relation"
+    },
+    {
+      "key": "amount",
+      "label": "申請金額",
+      "type": "number",
+      "required": true
+    },
+    {
+      "key": "status",
+      "label": "ステータス",
+      "type": "choice",
+      "options": [
+        "draft",
+        "pending_approval",
+        "approved",
+        "rejected",
+        "cancelled"
+      ]
+    },
+    {
+      "key": "needed_by",
+      "label": "希望納期",
+      "type": "date"
+    }
+  ]
+}

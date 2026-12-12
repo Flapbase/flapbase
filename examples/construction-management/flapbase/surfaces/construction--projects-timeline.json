@@ -1,0 +1,66 @@
+{
+  "surfaceId": "construction:projects-timeline",
+  "title": "案件・工程タイムライン",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "construction:projects"
+  },
+  "defaultView": "timeline",
+  "standardPatterns": [
+    "timeline",
+    "kanban",
+    "data-grid",
+    "record-detail",
+    "dashboard"
+  ],
+  "fields": [
+    {
+      "key": "project_name",
+      "label": "工事名",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "client_id",
+      "label": "施主",
+      "type": "relation"
+    },
+    {
+      "key": "subcontractor_id",
+      "label": "協力会社",
+      "type": "relation"
+    },
+    {
+      "key": "status",
+      "label": "工程ステータス",
+      "type": "choice",
+      "options": [
+        "planning",
+        "quoted",
+        "in_progress",
+        "inspection",
+        "completed"
+      ]
+    },
+    {
+      "key": "start_date",
+      "label": "着工日",
+      "type": "date"
+    },
+    {
+      "key": "end_date",
+      "label": "完工予定日",
+      "type": "date"
+    },
+    {
+      "key": "budget_amount",
+      "label": "予算額",
+      "type": "number"
+    },
+    {
+      "key": "actual_cost",
+      "label": "実績原価",
+      "type": "number"
+    }
+  ]
+}

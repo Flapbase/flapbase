@@ -1,0 +1,16 @@
+[
+  {
+    "id": "bk-1",
+    "member_id": "mem-1",
+    "instructor": "takahashi",
+    "remaining_credits": 4,
+    "status": "confirmed"
+  },
+  {
+    "id": "bk-2",
+    "member_id": "mem-2",
+    "instructor": "nakamura",
+    "remaining_credits": 0,
+    "status": "pending"
+  }
+]

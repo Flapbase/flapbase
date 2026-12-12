@@ -1,0 +1,44 @@
+[
+  {
+    "id": "pr-001",
+    "title": "クラウド監視基盤年間契約",
+    "amount": 540000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-002",
+    "title": "開発用ノートPC 3台",
+    "amount": 720000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-003",
+    "title": "オフィス備品補充",
+    "amount": 85000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-004",
+    "title": "セキュリティ診断委託",
+    "amount": 450000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-005",
+    "title": "展示会ノベルティ制作",
+    "amount": 320000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-006",
+    "title": "名刺印刷",
+    "amount": 24000,
+    "status": "draft"
+  },
+  {
+    "id": "pr-007",
+    "title": "前月サーバー増強",
+    "amount": 610000,
+    "status": "completed"
+  }
+]

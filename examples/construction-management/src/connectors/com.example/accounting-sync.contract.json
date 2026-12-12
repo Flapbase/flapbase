@@ -1,0 +1,30 @@
+{
+  "id": "connector:com.example:accounting-sync",
+  "publisher": "com.example",
+  "description": "既存原価管理・会計システムへの承認済み見積連携コネクタ",
+  "permissions": [
+    "construction:quotes:read",
+    "construction:projects:read"
+  ],
+  "inputs": [
+    "quoteId",
+    "projectId"
+  ],
+  "outputs": [
+    "accountingVoucherId"
+  ],
+  "sideEffects": [
+    "accounting.api.post"
+  ],
+  "dependsOnBlueprints": [
+    "construction:quotes",
+    "construction:projects"
+  ],
+  "dependsOnRules": [
+    "rule:construction:quote-manager-approval"
+  ],
+  "dependsOnWorkflows": [
+    "wf:construction:quote-flow"
+  ],
+  "adoptionStage": 3
+}

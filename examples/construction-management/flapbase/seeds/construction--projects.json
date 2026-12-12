@@ -1,0 +1,16 @@
+[
+  {
+    "id": "cp-01",
+    "project_name": "駅前ビル外壁改修",
+    "status": "in_progress",
+    "budget_amount": 15000000,
+    "actual_cost": 8200000
+  },
+  {
+    "id": "cp-02",
+    "project_name": "工場電気設備刷新",
+    "status": "quoted",
+    "budget_amount": 6400000,
+    "actual_cost": 0
+  }
+]

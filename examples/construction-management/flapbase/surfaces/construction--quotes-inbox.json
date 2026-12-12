@@ -1,0 +1,54 @@
+{
+  "surfaceId": "construction:quotes-inbox",
+  "title": "追加工事見積・承認インボックス",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "construction:quotes"
+  },
+  "defaultView": "inbox",
+  "standardPatterns": [
+    "inbox",
+    "document",
+    "data-grid",
+    "record-detail"
+  ],
+  "previewRuleIds": [
+    "rule:construction:quote-manager-approval"
+  ],
+  "fields": [
+    {
+      "key": "quote_title",
+      "label": "見積件名",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "project_id",
+      "label": "対象工事",
+      "type": "relation"
+    },
+    {
+      "key": "amount",
+      "label": "見積金額",
+      "type": "number",
+      "required": true
+    },
+    {
+      "key": "status",
+      "label": "承認ステータス",
+      "type": "choice",
+      "options": [
+        "draft",
+        "pending_approval",
+        "approved",
+        "submitted",
+        "cancelled"
+      ]
+    },
+    {
+      "key": "due_date",
+      "label": "提出期限",
+      "type": "date"
+    }
+  ]
+}

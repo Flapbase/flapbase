@@ -1,0 +1,21 @@
+{
+  "id": "wf:purchase:approval",
+  "name": "購買申請・条件付き承認・発注書生成ワークフロー",
+  "enabled": true,
+  "trigger": {
+    "kind": "record.upsert",
+    "blueprintId": "procurement:purchase_requests"
+  },
+  "steps": [
+    {
+      "id": "gate",
+      "kind": "require_approval",
+      "ruleId": "rule:purchase:manager-approval"
+    },
+    {
+      "id": "audit",
+      "kind": "audit_log",
+      "ruleId": "rule:purchase:approve-rbac"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "surfaceId": "construction:client-portal",
+  "title": "施主向け進捗・見積確認ポータル",
+  "audience": "customer",
+  "vdbRef": {
+    "blueprintId": "construction:quotes"
+  },
+  "defaultView": "portal",
+  "standardPatterns": [
+    "portal",
+    "document",
+    "timeline"
+  ],
+  "previewRuleIds": [
+    "rule:construction:quote-manager-approval"
+  ],
+  "fields": [
+    {
+      "key": "quote_title",
+      "label": "見積件名",
+      "type": "text"
+    },
+    {
+      "key": "amount",
+      "label": "見積金額",
+      "type": "number"
+    },
+    {
+      "key": "status",
+      "label": "状態",
+      "type": "choice",
+      "options": [
+        "draft",
+        "pending_approval",
+        "approved",
+        "submitted"
+      ]
+    }
+  ]
+}

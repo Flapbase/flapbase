@@ -1,0 +1,18 @@
+{
+  "id": "rule:construction:quote-manager-approval",
+  "title": "30万円以上の工事見積は部長承認を必須とする",
+  "ruleClass": "authority",
+  "summary": "30万円以上の追加工事・新規見積提出時は顧客通知を抑止し、部長承認待ちへ遷移する。",
+  "targetEntity": "construction:quotes",
+  "targetAction": "submit_quote",
+  "condition": {
+    "field": "amount",
+    "op": "gte",
+    "value": 300000
+  },
+  "effect": {
+    "status": "pending_approval",
+    "approver": "department_manager",
+    "customer_notification": false
+  }
+}

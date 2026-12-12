@@ -1,0 +1,58 @@
+{
+  "surfaceId": "school:member-portal",
+  "title": "会員マイページ・レッスン予約ポータル",
+  "audience": "customer",
+  "vdbRef": {
+    "blueprintId": "school:bookings"
+  },
+  "defaultView": "portal",
+  "standardPatterns": [
+    "portal",
+    "calendar",
+    "wizard"
+  ],
+  "previewRuleIds": [
+    "rule:school:entitlement-gate"
+  ],
+  "fields": [
+    {
+      "key": "member_id",
+      "label": "会員",
+      "type": "relation",
+      "required": true
+    },
+    {
+      "key": "course_id",
+      "label": "コース",
+      "type": "relation",
+      "required": true
+    },
+    {
+      "key": "instructor",
+      "label": "担当講師",
+      "type": "text"
+    },
+    {
+      "key": "lesson_date",
+      "label": "受講日時",
+      "type": "date",
+      "required": true
+    },
+    {
+      "key": "remaining_credits",
+      "label": "残チケット数",
+      "type": "number"
+    },
+    {
+      "key": "status",
+      "label": "予約状態",
+      "type": "choice",
+      "options": [
+        "pending",
+        "confirmed",
+        "completed",
+        "cancelled"
+      ]
+    }
+  ]
+}

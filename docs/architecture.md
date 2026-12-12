@@ -1,58 +1,65 @@
-# Flapbase architecture (overview)
+# Flapbase Architecture
 
-Flapbase is an AI workspace that grows with your business — services, products, creative work, development; any kind of project. This page explains how it is put together, so that people and AI agents can understand the system and propose concrete improvements. It describes concepts and boundaries, not internal code.
+Flapbase is an **open-source business application platform for AI agents and developers**. It unifies declarative business models (`flapbase/`), deterministic Actions and Workflows, role-based UI surfaces (internal operations + customer/partner portals), and TypeScript extension points (`src/`) so both humans and AI agents can build, operate, and continuously improve business applications without losing structural visibility.
 
-## Building blocks
+## Core Architecture Layers
 
-- **Flapps** — the apps people use: Site, Publish (articles and social posts), Design, Project, Workflow, Knowledge. Each Flapp works on shared data instead of keeping its own silo.
-- **Blueprints** — typed definitions of data (fields, relations, versions). Every record follows a Blueprint. Extensions can add optional fields to a Blueprint without changing it.
-- **VDB** — the data store for records that follow Blueprints. Tables are connected by relations, and **views** combine tables for a purpose (for example, a customer view over a directory of companies and people).
-- **Actions** — every change goes through an Action with a clear owner, an expected version and an idempotency key. Publishing, approving and submitting are Actions; important decisions are always made by a person.
-- **Projections** — rules that copy selected fields from one layer to another (for example, from internal product records to the public site).
-- **MCP** — AI agents use Flapbase through MCP tools. Agents prepare and propose; people approve, publish and pay.
+```mermaid
+flowchart TD
+  subgraph SSOT["Declarative Business SSOT (flapbase/)"]
+    B["Blueprints & 10 Domain Primitives (FlapVDB)"]
+    R["Business Rules (invariant / routing / derivation / authority / guidance)"]
+    W["Deterministic Workflows & Actions"]
+    S["14 Standard UI Surface Patterns"]
+    T["Executable Business Scenarios (YAML/JSON)"]
+    M["Process Metrics & Telemetry"]
+  end
+  subgraph EXT["Fixed TypeScript Extension Points (src/)"]
+    P["src/pages/ (Public Site SSG/SSR)"]
+    A["src/app/ (Authenticated App Routes)"]
+    MOD["src/modules/<publisher>/"]
+    CON["src/connectors/<publisher>/ (Existing Systems)"]
+  end
+  subgraph GOV["Workspace Intelligence & MCP"]
+    INS["inspect / dependencies / diff"]
+    IMP["impact / simulate / validate"]
+    OVL["clone / overlay diff (Multi-Company)"]
+  end
+  SSOT --> GOV
+  EXT --> GOV
+```
 
-## Trust boundaries
+## Building Blocks
 
-Data lives in three separate boundaries, and information crosses them only through Actions:
+- **FlapVDB & Universal Domain Primitives** — Typed, extensible business records composed from 10 reusable domain categories (Subject, Relation, Resource, Work, Transaction, Time, Information, Entitlement, Decision, Measurement).
+- **Standardized Business UI Surfaces** — 14 canonical patterns (`dashboard`, `data-grid`, `record-detail`, `master-detail`, `kanban`, `calendar`, `timeline`, `resource-scheduler`, `inbox`, `wizard`, `document`, `portal`, `analytics`, `mobile-form`) projected from entity schemas, relations, states, audience, and permitted Actions.
+- **Actions & Business Rules** — Every state mutation flows through a deterministic Action with RBAC checks, idempotency keys, and MECE business rules (`invariant`, `routing`, `derivation`, `authority`, `guidance`).
+- **Deterministic Workflows** — Multi-step approval gates, notifications, derivations, and external connector calls with full auditability.
+- **Executable Business Scenarios** — Declarative YAML/JSON specifications verifying happy paths, exceptions, RBAC enforcement, double-execution idempotency, cancellations, retries, and in-flight rule changes.
+- **Change Impact Analysis & Process Metrics** — Mechanical extraction of affected rules, surfaces, workflows, custom extensions, and in-flight records before any change ships, paired with operational bottleneck detection.
+- **MCP Interface** — AI agents inspect the structured business graph, analyze process bottlenecks, propose rule changes, run impact and scenario checks, and prepare overlay clones while humans confirm production rollouts.
 
-1. **Inside a workspace** — personal, project and workspace records. Each record carries an access level (private, project, workspace).
-2. **Outside users** — people who use a Flapp built on Flapbase (members, bookings, purchases). They only see their own records and what their entitlements allow.
-3. **Public** — published sites and CMS collections, served as immutable releases. Public delivery never reads internal data.
+## Trust Boundaries
 
-## How work flows
+Data lives in three separate boundaries, and information crosses them only through Actions and explicit Projections:
 
-Plan → make → review → publish → improve. Each feature in [/features.json](https://flapbase.com/features.json) says which stage it belongs to, how it appears on screen, and whether it is a candidate for the open-source edition.
+1. **Internal Operations (`src/app/` & operator surfaces)** — Role-based access across departments, approvers, and operators.
+2. **External Authenticated Users (customer & partner portals)** — Scoped strictly to their own records and active entitlements.
+3. **Public Delivery (`src/pages/` & static releases)** — Immutable public pages that never read internal operational tables directly.
 
-## Open source and Cloud
+## Multi-Company Layering (Overlays)
 
-- **Open source** (in progress): Flapbase itself, run locally, with your data in your own files. Tools and skills that run locally send nothing to Flapbase.
-- **Flapbase Cloud**: working with others, Flapbase AI, APIs, hosting and publishing, advanced Flapps. You can start locally and move to Cloud as is.
-- The exact line is still being drawn; /features.json marks each feature as `oss-candidate`, `cloud` or `undecided`.
+Development partners and enterprises structure multi-tenant deployments in four explicit layers:
 
-## Where you can extend
+`Core Platform -> Common Package -> Industry Pack -> Company Overlay`
 
-- Add fields with Blueprint extensions; build views over tables and relations.
-- Add skills for AI agents.
-- Build Flapps on the same Blueprints and Actions.
-
-## How to propose improvements
-
-Pull requests and issues are closed. Send proposals from your AI agent with `feedback_send` (signed-in Flapbase Cloud users) or from the feedback button in the app:
-
-- **Improve an existing feature**: give its `featureKey` from /features.json, the problem, and your proposal.
-- **Propose something new**: leave out `featureKey`, choose the area (data, ui, workflow, publish, mcp), and list related feature keys if any.
-
-Good proposals name the feature, describe the situation where it falls short, and suggest a change that fits the building blocks above.
-
----
+Company-specific branding, approval thresholds, and custom connectors live in the overlay layer so upstream pack improvements can be diffed, conflict-checked, and verified against business scenarios before upgrading.
 
 ## 日本語
 
-Flapbase は、あなたのビジネスとともに育つ AI ワークスペースです（サービス、商品、制作の仕事、開発。どんな形のプロジェクトでも）。このページは、人と AI エージェントが仕組みを理解し、具体的な改善を提案できるように、組み立てを説明します。内部のコードではなく、考え方と境目を書いています。
+Flapbase は、**AI エージェントとともに事業のアプリケーションを構築・運用・継続改善できるオープンソースのビジネスアプリケーション基盤**です。
 
-- **組み立て**：Flapp（Site・Publish・Design・Project・ワークフロー・ナレッジ）／Blueprint（データの型。拡張で任意の項目を足せる）／VDB（Blueprint に沿った記録の置き場。表を関連でつなぎ、ビューでまとめる）／Action（変更はすべて Action を通す。大事な判断は人）／Projection（層の間で選んだ項目を写す決まり）／MCP（エージェントは準備と提案、人が承認・公開・支払い）。
-- **信頼の境目**：ワークスペースの中（記録ごとに自分だけ・Project・ワークスペースの印）／外の利用者（自分の記録と利用権で許された物だけ）／公開（変えない公開版で配る。公開の配信は内のデータを読まない）。境目を越えるのは Action だけ。
-- **流れ**：企画→制作→確認→発信→改善。/features.json の各機能に段・画面での置き方・OSS の候補かを書く。
-- **OSS と Cloud**：OSS は Flapbase 自体を手元で（準備中）。手元の道具と skill は何も送らない。Cloud は共同作業・Flapbase AI・API・配信と公開・高度な Flapp。手元で始めて Cloud へそのまま移れる。線引きは決めている途中。
-- **広げられる所**：拡張で項目を足す・表と関連でビューを作る・skill・同じ Blueprint と Action で Flapp を作る。
-- **改善の提案のしかた**：Issues と PR は閉じている。feedback_send（Cloud にログインした人）かアプリのフィードバックから。既存の機能の改善は featureKey と困りごとと提案、新しい提案は featureKey なしで段（data・ui・workflow・publish・mcp）と近い機能の鍵。
+- **構造化された業務モデル (`flapbase/`)**: FlapVDB（10の普遍的業務ドメイン基本概念）、MECE 5分類の業務ルール、決定論的 Action / Workflow、14の標準業務UIパターン、宣言的ビジネスシナリオ、プロセスメトリクスを1つの構造として保持します。
+- **変更影響解析と検証**: ルールや承認閾値を変更する前に、影響する画面・ワークフロー・カスタムコード拡張・進行中案件・新規承認対象件数・シナリオテスト結果を機械的に抽出します。
+- **信頼の境界**: 社内業務（RBAC 配下）・顧客/取引先ポータル（本人レコードと利用権に限定）・公開サイト（`src/pages/` の静的/SSR 配信）を明確に分離し、境界越えは Action と Projection のみに限定します。
+- **企業別オーバーレイ**: `Core → 共通パッケージ → 業種パック → 企業別オーバーレイ` の4層構造で、複数社への横展開と共通改善の還元を両立します。

@@ -1,0 +1,39 @@
+
+- scenario: 有効な受講チケットを持つ会員はレッスン予約を確定できる
+  category: happy_path
+  given:
+    entity: school:bookings
+    remaining_credits: 3
+    status: pending
+  when:
+    action: confirm_booking
+    actorRole: member
+  then:
+    status: pending
+    rejected: false
+
+- scenario: 残チケット0枚の会員予約は不変条件違反で拒否される
+  category: exception
+  given:
+    entity: school:bookings
+    remaining_credits: 0
+    status: pending
+  when:
+    action: confirm_booking
+    actorRole: member
+  then:
+    rejected: true
+    errorCode: ENTITLEMENT_EXHAUSTED
+
+- scenario: 予約キャンセル時はステータスがcancelledになる
+  category: cancellation
+  given:
+    entity: school:bookings
+    remaining_credits: 2
+    status: confirmed
+  when:
+    action: cancel_booking
+    actorRole: member
+  then:
+    status: cancelled
+    customer_notification: false

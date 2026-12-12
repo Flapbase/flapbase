@@ -1,0 +1,16 @@
+{
+  "id": "wf:school:booking-confirm",
+  "name": "レッスン予約確定・利用権消費・リマインド通知",
+  "enabled": true,
+  "trigger": {
+    "kind": "record.upsert",
+    "blueprintId": "school:bookings"
+  },
+  "steps": [
+    {
+      "id": "check-entitlement",
+      "kind": "evaluate_rule",
+      "ruleId": "rule:school:entitlement-gate"
+    }
+  ]
+}

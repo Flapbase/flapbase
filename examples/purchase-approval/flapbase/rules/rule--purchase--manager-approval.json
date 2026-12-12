@@ -1,0 +1,18 @@
+{
+  "id": "rule:purchase:manager-approval",
+  "title": "30万円以上の購買申請は部長承認を必須とする",
+  "ruleClass": "authority",
+  "summary": "30万円以上の購買申請は自動で部長承認キューへルーティングし、発注先通知を保留する。",
+  "targetEntity": "procurement:purchase_requests",
+  "targetAction": "submit_quote",
+  "condition": {
+    "field": "amount",
+    "op": "gte",
+    "value": 300000
+  },
+  "effect": {
+    "status": "pending_approval",
+    "approver": "department_manager",
+    "customer_notification": false
+  }
+}

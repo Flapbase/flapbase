@@ -1,0 +1,16 @@
+{
+  "id": "rule:construction:approve-rbac",
+  "title": "工事見積の承認は部長または管理者のみ許可",
+  "ruleClass": "authority",
+  "summary": "現場担当・協力会社による自己承認を禁止する。",
+  "targetEntity": "construction:quotes",
+  "targetAction": "approve_quote",
+  "allowedRoles": [
+    "department_manager",
+    "admin"
+  ],
+  "effect": {
+    "status": "approved",
+    "errorCode": "RBAC_APPROVAL_DENIED"
+  }
+}

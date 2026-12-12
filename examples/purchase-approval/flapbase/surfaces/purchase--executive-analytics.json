@@ -1,0 +1,39 @@
+{
+  "surfaceId": "purchase:executive-analytics",
+  "title": "部署別購買・承認リードタイム分析",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "procurement:purchase_requests"
+  },
+  "defaultView": "analytics",
+  "standardPatterns": [
+    "analytics",
+    "dashboard",
+    "document"
+  ],
+  "previewRuleIds": [
+    "rule:purchase:manager-approval"
+  ],
+  "fields": [
+    {
+      "key": "title",
+      "label": "申請件名",
+      "type": "text"
+    },
+    {
+      "key": "amount",
+      "label": "申請金額",
+      "type": "number"
+    },
+    {
+      "key": "status",
+      "label": "ステータス",
+      "type": "choice",
+      "options": [
+        "draft",
+        "pending_approval",
+        "approved"
+      ]
+    }
+  ]
+}

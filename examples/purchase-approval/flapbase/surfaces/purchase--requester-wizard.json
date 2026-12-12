@@ -1,0 +1,32 @@
+{
+  "surfaceId": "purchase:requester-wizard",
+  "title": "新規購買申請ウィザード",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "procurement:purchase_requests"
+  },
+  "defaultView": "wizard",
+  "standardPatterns": [
+    "wizard",
+    "data-grid"
+  ],
+  "fields": [
+    {
+      "key": "title",
+      "label": "申請件名",
+      "type": "text",
+      "required": true
+    },
+    {
+      "key": "amount",
+      "label": "申請金額",
+      "type": "number",
+      "required": true
+    },
+    {
+      "key": "needed_by",
+      "label": "希望納期",
+      "type": "date"
+    }
+  ]
+}

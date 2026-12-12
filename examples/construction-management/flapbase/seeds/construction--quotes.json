@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cq-101",
+    "quote_title": "駅前ビル外壁改修 追加工事",
+    "amount": 1200000,
+    "status": "draft"
+  },
+  {
+    "id": "cq-102",
+    "quote_title": "工場電気設備増設",
+    "amount": 480000,
+    "status": "draft"
+  },
+  {
+    "id": "cq-103",
+    "quote_title": "倉庫照明LED交換",
+    "amount": 220000,
+    "status": "draft"
+  },
+  {
+    "id": "cq-104",
+    "quote_title": "店舗内装造作追加",
+    "amount": 650000,
+    "status": "draft"
+  },
+  {
+    "id": "cq-105",
+    "quote_title": "定期点検補修",
+    "amount": 150000,
+    "status": "draft"
+  },
+  {
+    "id": "cq-106",
+    "quote_title": "本館防水工事",
+    "amount": 310000,
+    "status": "completed"
+  }
+]

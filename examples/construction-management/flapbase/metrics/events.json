@@ -1,0 +1,46 @@
+[
+  {
+    "caseId": "cq-101",
+    "kind": "inquiry_received",
+    "timestamp": "2026-12-01T08:00:00Z",
+    "owner": "sato"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "first_response",
+    "timestamp": "2026-12-01T08:45:00Z",
+    "owner": "sato"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "quote_submitted",
+    "timestamp": "2026-12-01T10:00:00Z",
+    "owner": "sato"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "approval_requested",
+    "timestamp": "2026-12-01T10:00:00Z",
+    "owner": "sato",
+    "period": "before"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "approval_completed",
+    "timestamp": "2026-12-03T10:00:00Z",
+    "owner": "sato",
+    "period": "before"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "order_confirmed",
+    "timestamp": "2026-12-03T14:00:00Z",
+    "owner": "sato"
+  },
+  {
+    "caseId": "cq-101",
+    "kind": "workflow_run",
+    "timestamp": "2026-12-03T14:05:00Z",
+    "success": true
+  }
+]

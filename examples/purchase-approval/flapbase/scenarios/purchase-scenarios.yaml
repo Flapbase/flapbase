@@ -1,0 +1,69 @@
+
+- scenario: 30万円以上の購買申請は部長承認待ちになり外部通知を送らない
+  category: happy_path
+  given:
+    entity: procurement:purchase_requests
+    amount: 500000
+    status: draft
+  when:
+    action: submit_quote
+    actorRole: requester
+  then:
+    status: pending_approval
+    approver: department_manager
+    customer_notification: false
+
+- scenario: 30万円未満の購買申請は承認待ちにせず即時提出される
+  category: happy_path
+  given:
+    entity: procurement:purchase_requests
+    amount: 120000
+    status: draft
+  when:
+    action: submit_quote
+    actorRole: requester
+  then:
+    status: submitted
+    approver: null
+
+- scenario: 申請者による自己承認はRBAC違反で拒否される
+  category: rbac_violation
+  given:
+    entity: procurement:purchase_requests
+    amount: 500000
+    status: pending_approval
+  when:
+    action: approve_quote
+    actorRole: requester
+  then:
+    rejected: true
+    errorCode: RBAC_SELF_APPROVAL_FORBIDDEN
+
+- scenario: 同一リクエストの二重送信は冪等に1回だけ実行される
+  category: idempotency
+  given:
+    entity: procurement:purchase_requests
+    amount: 540000
+    status: draft
+  when:
+    action: submit_quote
+    idempotencyKey: idem-pr-001
+    repeat: 2
+  then:
+    status: pending_approval
+    executedCount: 1
+    idempotent: true
+
+- scenario: 一時通信エラー後のリトライで申請が完了する
+  category: retry
+  given:
+    entity: procurement:purchase_requests
+    amount: 85000
+    status: draft
+  when:
+    action: submit_quote
+    simulateTransientFailures: 1
+    maxRetries: 3
+  then:
+    status: submitted
+    retryAttempts: 1

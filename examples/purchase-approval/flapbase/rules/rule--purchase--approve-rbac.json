@@ -1,0 +1,17 @@
+{
+  "id": "rule:purchase:approve-rbac",
+  "title": "購買稟議の承認は部長・経理管理者のみ実行可能",
+  "ruleClass": "authority",
+  "summary": "一般申請者による自己承認をブロックする。",
+  "targetEntity": "procurement:purchase_requests",
+  "targetAction": "approve_quote",
+  "allowedRoles": [
+    "department_manager",
+    "finance_admin",
+    "admin"
+  ],
+  "effect": {
+    "status": "approved",
+    "errorCode": "RBAC_SELF_APPROVAL_FORBIDDEN"
+  }
+}

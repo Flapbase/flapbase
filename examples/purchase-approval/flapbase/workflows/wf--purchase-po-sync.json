@@ -1,0 +1,16 @@
+{
+  "id": "wf:purchase:po-sync",
+  "name": "承認済み購買データのERP発注連携",
+  "enabled": true,
+  "trigger": {
+    "kind": "record.upsert",
+    "blueprintId": "procurement:purchase_requests"
+  },
+  "steps": [
+    {
+      "id": "erp-push",
+      "kind": "connector_call",
+      "ruleId": "rule:purchase:approve-rbac"
+    }
+  ]
+}

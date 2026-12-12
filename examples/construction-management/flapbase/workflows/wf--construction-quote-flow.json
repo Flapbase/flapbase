@@ -1,0 +1,21 @@
+{
+  "id": "wf:construction:quote-flow",
+  "name": "工事見積提出・承認・施主送付ワークフロー",
+  "enabled": true,
+  "trigger": {
+    "kind": "record.upsert",
+    "blueprintId": "construction:quotes"
+  },
+  "steps": [
+    {
+      "id": "check-approval",
+      "kind": "require_approval",
+      "ruleId": "rule:construction:quote-manager-approval"
+    },
+    {
+      "id": "notify-client",
+      "kind": "notify",
+      "ruleId": "rule:construction:approve-rbac"
+    }
+  ]
+}

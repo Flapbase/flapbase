@@ -1,0 +1,42 @@
+{
+  "surfaceId": "school:instructor-scheduler",
+  "title": "講師・スタジオ割当スケジューラ",
+  "audience": "operator",
+  "vdbRef": {
+    "blueprintId": "school:bookings"
+  },
+  "defaultView": "resource-scheduler",
+  "standardPatterns": [
+    "resource-scheduler",
+    "calendar",
+    "data-grid",
+    "dashboard"
+  ],
+  "fields": [
+    {
+      "key": "instructor",
+      "label": "担当講師",
+      "type": "text"
+    },
+    {
+      "key": "room",
+      "label": "スタジオ",
+      "type": "text"
+    },
+    {
+      "key": "lesson_date",
+      "label": "日時",
+      "type": "date"
+    },
+    {
+      "key": "status",
+      "label": "状態",
+      "type": "choice",
+      "options": [
+        "pending",
+        "confirmed",
+        "cancelled"
+      ]
+    }
+  ]
+}

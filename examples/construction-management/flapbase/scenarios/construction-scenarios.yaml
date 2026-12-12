@@ -1,0 +1,54 @@
+
+- scenario: 30万円以上の工事見積提出時は部長承認待ちとなり施主へ未通知
+  category: happy_path
+  given:
+    entity: construction:quotes
+    amount: 650000
+    status: draft
+  when:
+    action: submit_quote
+    actorRole: site_manager
+  then:
+    status: pending_approval
+    approver: department_manager
+    customer_notification: false
+
+- scenario: 現場担当者による見積自己承認はRBAC違反で拒否される
+  category: rbac_violation
+  given:
+    entity: construction:quotes
+    amount: 650000
+    status: pending_approval
+  when:
+    action: approve_quote
+    actorRole: site_manager
+  then:
+    rejected: true
+    errorCode: RBAC_APPROVAL_DENIED
+
+- scenario: 同一冪等キーでの二重見積提出は1回のみ処理される
+  category: idempotency
+  given:
+    entity: construction:quotes
+    amount: 480000
+    status: draft
+  when:
+    action: submit_quote
+    idempotencyKey: idem-cq-102
+    repeat: 2
+  then:
+    status: pending_approval
+    executedCount: 1
+    idempotent: true
+
+- scenario: 見積キャンセル時は施主通知を抑止する
+  category: cancellation
+  given:
+    entity: construction:quotes
+    amount: 220000
+    status: draft
+  when:
+    action: cancel_quote
+  then:
+    status: cancelled
+    customer_notification: false
