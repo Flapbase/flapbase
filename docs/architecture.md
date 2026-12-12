@@ -40,6 +40,7 @@ flowchart TD
 - **MCP Interface** — AI agents inspect the structured business graph, analyze process bottlenecks, propose rule changes, run impact and scenario checks, and prepare overlay clones while humans confirm production rollouts.
 
 - **Trust Boundaries & Execution Environment Independence** — Business logic accesses time (`clock`), randomness (`random`), persistence (`store`), and external effects (`effects`) exclusively through `ExecutionContext`, enabling identical applications to run in live production or in the **Crossload** virtual execution environment (see [concepts/execution-environment-independence.md](concepts/execution-environment-independence.md)).
+- **Shared Understanding & Living SSOT** — Every Action returns deterministic `ActionAvailability` for UI, `"?"` help, chat, and AI agents; business rule updates ship as versioned `ChangeSet`s with graduated `L0`–`L4` confirmation, human+AI readiness tracking, and clock-driven activation (see [concepts/shared-understanding-and-evolution.md](concepts/shared-understanding-and-evolution.md)).
 
 ## Trust Boundaries
 

@@ -27,12 +27,14 @@
 | Process Metrics & Bottleneck Detection (`metrics`) | **Beta** | [operations/process-metrics.md](operations/process-metrics.md) |
 | Company Overlay Cloning & Upstream Diff (`clone`, `overlay`) | **Beta** | [operations/company-overlays.md](operations/company-overlays.md) |
 | Execution Environment Independence & Crossload Virtual Runtime (`ExecutionContext`, `crossload`) | **Beta** | `pnpm test` · [concepts/execution-environment-independence.md](concepts/execution-environment-independence.md) |
+| Shared Understanding, Action Explainability & ChangeSet Rollout (`ActionAvailability`, `ChangeSet`) | **Beta** | `pnpm test` · [concepts/shared-understanding-and-evolution.md](concepts/shared-understanding-and-evolution.md) |
 | Automated Zero-Downtime Data Migration Generator (`migrate`, `rollback`) | **Planned** | [migration/incremental-adoption.md](migration/incremental-adoption.md) |
 
 ## AI-Agent Documentation Index
 
 - [concepts/obp-and-world-filter.md](concepts/obp-and-world-filter.md) — Open Business Protocol (OBP) 4 elements, World Filter & 3-Layer Blueprint Catalog
 - [concepts/execution-environment-independence.md](concepts/execution-environment-independence.md) — Execution Environment Independence & Crossload virtual execution runtime
+- [concepts/shared-understanding-and-evolution.md](concepts/shared-understanding-and-evolution.md) — 5 Design Pillars, Explainability (`ActionAvailability`), Living SSOT & ChangeSet rollout
 - [concepts/business-model-graph.md](concepts/business-model-graph.md) — 10 universal business domain primitives
 - [application-development/standard-ui-patterns.md](application-development/standard-ui-patterns.md) — 14 standardized business UI patterns
 - [data-modeling/flapvdb-modeling.md](data-modeling/flapvdb-modeling.md) — FlapVDB modeling & multi-surface projection
