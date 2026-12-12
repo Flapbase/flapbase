@@ -13,7 +13,7 @@ const schemaFiles = [
   'schema/025_workspace_reviewer_invitations-platform.sql',
   'schema/000_schema-artifact.sql', 'schema/010_artifacts-artifact.sql', 'schema/020_revisions-artifact.sql',
   'schema/000_schema-vdb.sql', 'schema/010_schemas-vdb.sql', 'schema/020_records-vdb.sql', 'schema/040_mutation_receipts-vdb.sql',
-  'schema/000_schema-runtime.sql', 'schema/010_runs-runtime.sql', 'schema/050_idempotency-runtime.sql', 'auth-schema.sql',
+  'schema/000_schema-runtime.sql', 'schema/010_runs-runtime.sql', 'schema/050_idempotency-runtime.sql', 'schema/092_business_blueprints-platform.sql', 'auth-schema.sql',
 ]
 
 export async function transaction(pool, run) {
@@ -39,6 +39,10 @@ export const setupBookingSchema = pool => transaction(pool, async client => {
 
 export const setupCaseSchema = pool => transaction(pool, async client => {
   await client.query(await readFile(new URL('schema/087_cases-platform.sql', import.meta.url), 'utf8'))
+})
+
+export const setupBlueprintsSchema = pool => transaction(pool, async client => {
+  await client.query(await readFile(new URL('schema/092_business_blueprints-platform.sql', import.meta.url), 'utf8'))
 })
 
 export const setupProject = (pool, { ownerId, projectId, name = '無料資料' }) => transaction(pool, async client => {
@@ -71,6 +75,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     } else {
       if (process.argv[2] === 'booking') await setupBookingSchema(pool)
       else if (process.argv[2] === 'cases') await setupCaseSchema(pool)
+      else if (process.argv[2] === 'blueprints') await setupBlueprintsSchema(pool)
       else await setupSchema(pool)
       console.log('PostgreSQL schema is ready.')
     }

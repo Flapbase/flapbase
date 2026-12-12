@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { prepare } from './engine.js'
+import { evaluateActionDecision } from './shared-understanding.js'
 
 export const EFFECT_KINDS = Object.freeze([
   'SendEmail',
@@ -282,6 +282,8 @@ export function createExecutionContext(options) {
     scheduler,
     effects,
     events,
+    changeSets: options.changeSets ?? null,
+    evolution: options.evolution ?? null,
   }
 }
 
@@ -302,23 +304,21 @@ export function forkExecutionContext(source, overrides = {}) {
     random,
     store: source.store.fork(environmentId),
     effectHandlers: overrides.effectHandlers,
+    changeSets: overrides.changeSets ?? source.changeSets ?? null,
+    evolution: overrides.evolution ?? source.evolution ?? null,
   })
 }
 
 /**
- * Executes a P0 Blueprint Action through ExecutionContext with zero environment branching
- * inside business logic, recording a BusinessEvent with Business Time vs System Time separation.
+ * Executes a P0 Blueprint Action through the unified evaluateActionDecision() gate and ExecutionContext.
+ * Guarantees 100% parity between UI/MCP explainability and runtime execution.
  */
 export function executeBlueprintAction(context, command, current, facts, receipts = new Map(), meta = {}) {
-  const engineCtx = {
-    workspace: context.workspaceId,
-    project: context.projectId,
-    actor: context.actor.id,
-    role: context.actor.role,
-    authorized: context.actor.authorized ?? true,
-    internal: context.actor.internal ?? context.actor.role === 'ledger',
+  const decision = evaluateActionDecision(context, command, current, facts, receipts, meta)
+  if (!decision.allowed || !decision.planned) {
+    throw new Error(decision.reasons[0]?.code ?? 'ACTION_DENIED')
   }
-  const planned = prepare(engineCtx, command, current, facts, receipts)
+  const planned = decision.planned
   if (!planned.replay) {
     receipts.set(planned.key, planned.receipt)
     const blueprintId = command.action.split('.')[0]
@@ -335,14 +335,15 @@ export function executeBlueprintAction(context, command, current, facts, receipt
       recordedAt: context.clock.systemNow(),
       correlationId: meta.correlationId ?? context.runId,
       ...(meta.causationId ? { causationId: meta.causationId } : {}),
-      definitionVersion: context.definitionVersion,
+      definitionVersion: decision.definitionVersion,
       payload: {
         status: planned.receipt.result.status,
         version: planned.receipt.result.version,
         effect: planned.receipt.result.effect,
+        appliedChangeSetRefs: decision.appliedChangeSetRefs,
       },
     })
-    return { ...planned, event }
+    return { ...planned, decision, event }
   }
-  return { ...planned, event: null }
+  return { ...planned, decision, event: null }
 }

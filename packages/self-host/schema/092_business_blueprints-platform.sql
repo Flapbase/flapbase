@@ -407,11 +407,15 @@ CREATE TABLE IF NOT EXISTS platform.bp_change_sets (
     goal_ref text,
     rule_strength text NOT NULL CHECK (rule_strength IN ('Principle', 'Mandatory', 'Invariant', 'Policy', 'Procedure', 'Heuristic', 'Experiment')),
     status text NOT NULL CHECK (status IN ('Draft', 'Proposed', 'Approved', 'Scheduled', 'Active', 'Superseded', 'Withdrawn', 'Suspended')),
+    activation_policy text NOT NULL DEFAULT 'activate_with_actor_gate' CHECK (activation_policy IN ('activate_on_schedule', 'activate_with_actor_gate', 'activate_when_ready')),
+    definition_digest text NOT NULL CHECK (definition_digest ~ '^[0-9a-f]{64}$'),
     effective_at timestamptz,
     in_flight_policy text NOT NULL DEFAULT 'keep_previous' CHECK (in_flight_policy IN ('keep_previous', 'migrate_to_new')),
     acknowledgement_level text NOT NULL DEFAULT 'L2' CHECK (acknowledgement_level IN ('L0', 'L1', 'L2', 'L3', 'L4')),
     required_before_execution boolean NOT NULL DEFAULT false,
     changes_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+    diff_summary_json jsonb NOT NULL DEFAULT '[]'::jsonb,
+    impact_json jsonb NOT NULL DEFAULT '{}'::jsonb,
     audience_roles jsonb NOT NULL DEFAULT '[]'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
@@ -420,19 +424,22 @@ CREATE TABLE IF NOT EXISTS platform.bp_change_sets (
 );
 
 CREATE TABLE IF NOT EXISTS platform.bp_change_acknowledgements (
+    evidence_id uuid NOT NULL DEFAULT gen_random_uuid(),
     workspace_id uuid NOT NULL,
     project_id uuid NOT NULL,
     change_set_id text NOT NULL,
+    definition_digest text NOT NULL CHECK (definition_digest ~ '^[0-9a-f]{64}$'),
     actor_kind text NOT NULL CHECK (actor_kind IN ('human', 'ai_agent', 'robot')),
     actor_id text NOT NULL CHECK (length(btrim(actor_id)) BETWEEN 1 AND 120),
     role_key text NOT NULL CHECK (length(btrim(role_key)) BETWEEN 1 AND 120),
-    acknowledgement_level text NOT NULL CHECK (acknowledgement_level IN ('L0', 'L1', 'L2', 'L3', 'L4')),
-    understood boolean NOT NULL DEFAULT false,
-    practiced boolean NOT NULL DEFAULT false,
-    scenario_passed boolean NOT NULL DEFAULT false,
+    evidence_type text NOT NULL CHECK (evidence_type IN ('acknowledgement', 'comprehension_test', 'scenario_test', 'practice', 'manager_approval')),
+    result text NOT NULL CHECK (result IN ('passed', 'failed')),
+    verified_by text NOT NULL CHECK (length(btrim(verified_by)) BETWEEN 1 AND 120),
     definition_version text,
-    acknowledged_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (workspace_id, project_id, change_set_id, actor_kind, actor_id),
+    evidence_ref text,
+    verified_at timestamptz NOT NULL,
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (evidence_id),
     FOREIGN KEY (workspace_id, project_id, change_set_id) REFERENCES platform.bp_change_sets(workspace_id, project_id, change_set_id) ON DELETE RESTRICT
 );
 
@@ -448,11 +455,27 @@ CREATE TABLE IF NOT EXISTS platform.bp_evolution_records (
     author_kind text NOT NULL CHECK (author_kind IN ('human', 'ai_agent', 'robot')),
     author_id text NOT NULL CHECK (length(btrim(author_id)) BETWEEN 1 AND 120),
     summary text NOT NULL,
+    knowledge_status text CHECK (knowledge_status IS NULL OR knowledge_status IN ('supported', 'provisional', 'contested', 'deprecated')),
+    applicable_context jsonb,
+    limitations jsonb NOT NULL DEFAULT '[]'::jsonb,
+    review_after date,
     metrics_delta jsonb,
     occurred_at timestamptz NOT NULL,
     recorded_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (evolution_id),
     FOREIGN KEY (workspace_id, project_id) REFERENCES platform.projects(workspace_id, project_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS platform.bp_evolution_relations (
+    workspace_id uuid NOT NULL,
+    project_id uuid NOT NULL,
+    from_evolution_id uuid NOT NULL,
+    to_evolution_id uuid NOT NULL,
+    relation text NOT NULL CHECK (relation IN ('supports', 'contradicts', 'derived_from', 'addresses', 'tests', 'evaluates', 'implements', 'supersedes', 'contributes_to')),
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (workspace_id, project_id, from_evolution_id, to_evolution_id, relation),
+    FOREIGN KEY (from_evolution_id) REFERENCES platform.bp_evolution_records(evolution_id) ON DELETE RESTRICT,
+    FOREIGN KEY (to_evolution_id) REFERENCES platform.bp_evolution_records(evolution_id) ON DELETE RESTRICT
 );
 
 REVOKE ALL ON FUNCTION platform.bp_enforce_party_relation_no_overlap() FROM PUBLIC;
