@@ -1,0 +1,255 @@
+{
+  "party": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "party_id": "uuid",
+      "source_kind": "contact|organization",
+      "source_id": "uuid"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "source_kind",
+        "source_id"
+      ]
+    ],
+    "relations": {
+      "source_id": "source_kind.id"
+    }
+  },
+  "entitlement": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "entitlement_id": "uuid",
+      "obligation_id": "uuid",
+      "agreement_id": "uuid",
+      "beneficiary_party_id": "uuid",
+      "valid_from": "date",
+      "valid_until": "date?",
+      "status": "active|revoked|expired"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "obligation_id"
+      ]
+    ],
+    "relations": {
+      "obligation_id": "obligation.obligation_id",
+      "agreement_id": "agreement.agreement_id",
+      "beneficiary_party_id": "party.party_id"
+    }
+  },
+  "invoice_line": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "invoice_line_id": "uuid",
+      "invoice_id": "uuid",
+      "line_no": "rev",
+      "obligation_id": "uuid",
+      "entitlement_id": "uuid?",
+      "amount_minor": "money"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "invoice_id",
+        "line_no"
+      ],
+      [
+        "workspace_id",
+        "project_id",
+        "invoice_id",
+        "obligation_id"
+      ]
+    ],
+    "relations": {
+      "invoice_id": "invoice.invoice_id",
+      "obligation_id": "obligation.obligation_id",
+      "entitlement_id": "entitlement.entitlement_id"
+    }
+  },
+  "payment": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "payment_id": "uuid",
+      "provider": "key",
+      "external_payment_key": "key",
+      "debtor_party_id": "uuid",
+      "currency": "currency",
+      "amount_minor": "money",
+      "refunded_minor": "money",
+      "status": "pending|confirmed|reversed"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "provider",
+        "external_payment_key"
+      ]
+    ],
+    "relations": {
+      "debtor_party_id": "party.party_id"
+    }
+  },
+  "credit_note": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "credit_note_id": "uuid",
+      "invoice_id": "uuid",
+      "amount_minor": "money",
+      "reason": "key",
+      "issued_at": "ts",
+      "issued_by": "uuid"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "credit_note_id"
+      ]
+    ],
+    "relations": {
+      "invoice_id": "invoice.invoice_id",
+      "issued_by": "identity.principals.principal_id"
+    }
+  },
+  "credit_line": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "credit_note_id": "uuid",
+      "invoice_line_id": "uuid",
+      "amount_minor": "money"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "credit_note_id",
+        "invoice_line_id"
+      ]
+    ],
+    "relations": {
+      "credit_note_id": "credit_note.credit_note_id",
+      "invoice_line_id": "invoice_line.invoice_line_id"
+    }
+  },
+  "business_project": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "business_project_id": "uuid",
+      "name": "key",
+      "status": "active|closed"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "business_project_id"
+      ]
+    ],
+    "relations": {}
+  },
+  "offer_identity": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "offering_id": "uuid",
+      "origin": "booking|listing",
+      "source_id": "uuid"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "origin",
+        "source_id"
+      ],
+      [
+        "workspace_id",
+        "project_id",
+        "offering_id"
+      ]
+    ],
+    "relations": {}
+  },
+  "offer_pin": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "offer_revision_id": "uuid",
+      "offering_id": "uuid",
+      "source_version": "key",
+      "snapshot_digest": "hash"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "offering_id",
+        "source_version"
+      ],
+      [
+        "workspace_id",
+        "project_id",
+        "offer_revision_id"
+      ]
+    ],
+    "relations": {
+      "offering_id": "offer_identity.offering_id"
+    }
+  },
+  "case_action_link": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "action_id": "uuid",
+      "target_kind": "key",
+      "target_id": "uuid",
+      "target_version": "rev",
+      "purpose": "approval|review|escalation|acceptance|other"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "action_id",
+        "purpose"
+      ]
+    ],
+    "relations": {
+      "action_id": "platform.case_actions.action_id"
+    }
+  },
+  "work_evidence": {
+    "fields": {
+      "workspace_id": "uuid",
+      "project_id": "uuid",
+      "obligation_id": "uuid",
+      "evidence_id": "uuid"
+    },
+    "unique": [
+      [
+        "workspace_id",
+        "project_id",
+        "obligation_id",
+        "evidence_id"
+      ]
+    ],
+    "relations": {
+      "obligation_id": "obligation.obligation_id",
+      "evidence_id": "artifact.artifact_revisions.artifact_revision_id"
+    }
+  }
+}

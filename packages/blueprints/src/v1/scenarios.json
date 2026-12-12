@@ -1,0 +1,268 @@
+[
+  {
+    "id": "party_relation.ok",
+    "action": "party_relation.open",
+    "role": "crm_manager",
+    "from_state": "NEW",
+    "facts": {
+      "same_party": false,
+      "overlap": false,
+      "dates_valid": true
+    },
+    "expect": "active",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "party_relation.invalid",
+    "action": "party_relation.open",
+    "role": "crm_manager",
+    "from_state": "NEW",
+    "facts": {
+      "same_party": true,
+      "overlap": false,
+      "dates_valid": true
+    },
+    "error": "SELF_RELATION"
+  },
+  {
+    "id": "party_relation.denied",
+    "action": "party_relation.open",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "same_party": false,
+      "overlap": false,
+      "dates_valid": true
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "assignment.ok",
+    "action": "assignment.assign",
+    "role": "work_manager",
+    "from_state": "NEW",
+    "facts": {
+      "eligible": true,
+      "duplicate": false
+    },
+    "expect": "assigned",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "assignment.invalid",
+    "action": "assignment.assign",
+    "role": "work_manager",
+    "from_state": "NEW",
+    "facts": {
+      "eligible": false,
+      "duplicate": false
+    },
+    "error": "INELIGIBLE"
+  },
+  {
+    "id": "assignment.denied",
+    "action": "assignment.assign",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "eligible": true,
+      "duplicate": false
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "agreement.ok",
+    "action": "agreement.draft",
+    "role": "contract_manager",
+    "from_state": "NEW",
+    "facts": {
+      "accepted": true,
+      "pin_matches": true
+    },
+    "expect": "draft",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "agreement.invalid",
+    "action": "agreement.draft",
+    "role": "contract_manager",
+    "from_state": "NEW",
+    "facts": {
+      "accepted": false,
+      "pin_matches": true
+    },
+    "error": "QUOTE_NOT_ACCEPTED"
+  },
+  {
+    "id": "agreement.denied",
+    "action": "agreement.draft",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "accepted": true,
+      "pin_matches": true
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "obligation.ok",
+    "action": "obligation.create",
+    "role": "contract_manager",
+    "from_state": "NEW",
+    "facts": {
+      "contract_active": true,
+      "within_limit": true
+    },
+    "expect": "pending",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "obligation.invalid",
+    "action": "obligation.create",
+    "role": "contract_manager",
+    "from_state": "NEW",
+    "facts": {
+      "contract_active": false,
+      "within_limit": true
+    },
+    "error": "CONTRACT_INACTIVE"
+  },
+  {
+    "id": "obligation.denied",
+    "action": "obligation.create",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "contract_active": true,
+      "within_limit": true
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "invoice.ok",
+    "action": "invoice.draft",
+    "role": "billing",
+    "from_state": "NEW",
+    "facts": {
+      "total": "100",
+      "lines": "100",
+      "eligible": true
+    },
+    "expect": "draft",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "invoice.invalid",
+    "action": "invoice.draft",
+    "role": "billing",
+    "from_state": "NEW",
+    "facts": {
+      "total": "100",
+      "lines": "99",
+      "eligible": true
+    },
+    "error": "TOTAL_MISMATCH"
+  },
+  {
+    "id": "invoice.denied",
+    "action": "invoice.draft",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "total": "100",
+      "lines": "100",
+      "eligible": true
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "receivable.ok",
+    "action": "receivable.open",
+    "role": "ledger",
+    "from_state": "NEW",
+    "facts": {
+      "issued": true,
+      "total": "100",
+      "original": "100"
+    },
+    "expect": "open",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "receivable.invalid",
+    "action": "receivable.open",
+    "role": "ledger",
+    "from_state": "NEW",
+    "facts": {
+      "issued": false,
+      "total": "100",
+      "original": "100"
+    },
+    "error": "NOT_ISSUED"
+  },
+  {
+    "id": "receivable.denied",
+    "action": "receivable.open",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "issued": true,
+      "total": "100",
+      "original": "100"
+    },
+    "error": "FORBIDDEN"
+  },
+  {
+    "id": "payment_allocation.ok",
+    "action": "payment_allocation.apply",
+    "role": "cashier",
+    "from_state": "NEW",
+    "facts": {
+      "confirmed": true,
+      "same_party": true,
+      "same_currency": true,
+      "amount": "60",
+      "available": "80",
+      "outstanding": "70"
+    },
+    "expect": "applied",
+    "repeat": "same_receipt",
+    "changed_payload": "IDEMPOTENCY_CONFLICT"
+  },
+  {
+    "id": "payment_allocation.invalid",
+    "action": "payment_allocation.apply",
+    "role": "cashier",
+    "from_state": "NEW",
+    "facts": {
+      "confirmed": true,
+      "same_party": true,
+      "same_currency": true,
+      "amount": "71",
+      "available": "80",
+      "outstanding": "70"
+    },
+    "error": "OVER_RECEIVABLE"
+  },
+  {
+    "id": "payment_allocation.denied",
+    "action": "payment_allocation.apply",
+    "role": "viewer",
+    "from_state": "NEW",
+    "facts": {
+      "confirmed": true,
+      "same_party": true,
+      "same_currency": true,
+      "amount": "60",
+      "available": "80",
+      "outstanding": "70"
+    },
+    "error": "FORBIDDEN"
+  }
+]

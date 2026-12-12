@@ -19,7 +19,7 @@
 | :--- | :--- | :--- |
 | Declarative Workspace SSOT (`flapbase/`) | **Stable** | `npx @flapbase/cli init ./my-app` · [architecture.md](architecture.md) |
 | FlapVDB Typed Extensible Data Model | **Stable** | `pnpm test` · [packages/vdb/](../packages/vdb/) |
-| Business Workflows & Blueprints (11 core patterns) | **Stable** | `npx @flapbase/cli business list` · [packages/business-workflows/](../packages/business-workflows/README.md) |
+| Business Workflows & Blueprints (11 workflows + 17-domain / 155-concept v1 catalog & 7 P0 engine) | **Stable** | `pnpm test` · [packages/blueprints/](../packages/blueprints/) · [packages/business-workflows/](../packages/business-workflows/README.md) |
 | Pre-Publish Site & LLMO Check (`@flapbase/site-check`) | **Stable** | `npx @flapbase/cli check ./examples/travel-broken --lang en` · [site-check.md](site-check.md) |
 | Self-Host PostgreSQL + Auth + MCP Runtime | **Stable** | [packages/self-host/README.md](../packages/self-host/README.md) |
 | Change Impact Analysis & Dependency Graph (`inspect`, `dependencies`, `impact`, `simulate`) | **Beta** | [operations/change-impact-analysis.md](operations/change-impact-analysis.md) |

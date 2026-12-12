@@ -1,0 +1,2656 @@
+{
+  "party_relation": {
+    "definition": "有向の主体間関係。役割と有効期間を持つ。",
+    "obp_mapping": [
+      "being",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "party_relation",
+      "primary_key": "party_relation_id",
+      "fields": [
+        {
+          "key": "party_relation_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "active",
+            "ended"
+          ]
+        },
+        {
+          "key": "from_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "to_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "relation_kind",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "customer|supplier|partner|member",
+          "options": [
+            "customer",
+            "supplier",
+            "partner",
+            "member"
+          ]
+        },
+        {
+          "key": "valid_from",
+          "type": "date",
+          "required": true,
+          "vdb_type": "date",
+          "codec": "date"
+        },
+        {
+          "key": "valid_until",
+          "type": "date",
+          "required": false,
+          "vdb_type": "date",
+          "codec": "date"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "from_party_id": "party.party_id",
+      "to_party_id": "party.party_id"
+    },
+    "lifecycle": {
+      "states": [
+        "active",
+        "ended"
+      ],
+      "matrix": {
+        "NEW": {
+          "party_relation.open": "active",
+          "party_relation.end": null
+        },
+        "active": {
+          "party_relation.open": null,
+          "party_relation.end": "ended"
+        },
+        "ended": {
+          "party_relation.open": null,
+          "party_relation.end": null
+        }
+      }
+    },
+    "capabilities": [
+      "party_relation.read",
+      "party_relation.command"
+    ],
+    "actions": {
+      "party_relation.open": {
+        "role": "crm_manager",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "active",
+        "guard": "relation",
+        "effect": "insert",
+        "trusted_facts": {
+          "same_party": "boolean",
+          "overlap": "boolean",
+          "dates_valid": "boolean"
+        },
+        "command_fields": [
+          "from_party_id",
+          "to_party_id",
+          "relation_kind",
+          "valid_from",
+          "valid_until"
+        ],
+        "event": "party_relation.open.v1",
+        "input": {
+          "from_party_id": "uuid",
+          "to_party_id": "uuid",
+          "relation_kind": "customer|supplier|partner|member",
+          "valid_from": "date",
+          "valid_until": "date?"
+        }
+      },
+      "party_relation.end": {
+        "role": "crm_manager",
+        "from_states": [
+          "active"
+        ],
+        "to": "ended",
+        "guard": "end_date",
+        "effect": "close_interval",
+        "trusted_facts": {
+          "dates_valid": "boolean"
+        },
+        "command_fields": [
+          "valid_until"
+        ],
+        "event": "party_relation.end.v1",
+        "input": {
+          "valid_until": "date"
+        }
+      }
+    },
+    "invariants": [
+      "両端は異なる主体",
+      "同一方向・種類の期間重複禁止。半開区間 [from,until)",
+      "終了時に終了日を記録"
+    ],
+    "policy": {
+      "read_roles": [
+        "crm_manager",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "resolve_parties",
+      "party_relation.open",
+      "party_relation.end"
+    ],
+    "projection": {
+      "internal": [
+        "party_relation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "from_party_id",
+        "to_party_id",
+        "relation_kind",
+        "valid_from",
+        "valid_until"
+      ],
+      "external": []
+    },
+    "surface": {
+      "list": [
+        "party_relation_id",
+        "status"
+      ],
+      "detail": [
+        "party_relation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "from_party_id",
+        "to_party_id",
+        "relation_kind",
+        "valid_from",
+        "valid_until"
+      ]
+    },
+    "events": {
+      "party_relation.open": "party_relation.open.v1",
+      "party_relation.end": "party_relation.end.v1"
+    },
+    "metric": "count(active at as_of)",
+    "tests": [
+      "party_relation.ok",
+      "party_relation.invalid",
+      "party_relation.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.party_relation",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "assignment": {
+    "definition": "業務対象を実行主体に割り当てる。",
+    "obp_mapping": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "assignment",
+      "primary_key": "assignment_id",
+      "fields": [
+        {
+          "key": "assignment_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "assigned",
+            "working",
+            "completed",
+            "cancelled"
+          ]
+        },
+        {
+          "key": "target_kind",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "case|task|obligation",
+          "options": [
+            "case",
+            "task",
+            "obligation"
+          ]
+        },
+        {
+          "key": "target_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "assignee_principal_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "role_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "due_at",
+          "type": "timestamptz",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "completed_at",
+          "type": "timestamptz",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "ts"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "target_id": "target_kind.id",
+      "assignee_principal_id": "identity.principals.principal_id"
+    },
+    "lifecycle": {
+      "states": [
+        "assigned",
+        "working",
+        "completed",
+        "cancelled"
+      ],
+      "matrix": {
+        "NEW": {
+          "assignment.assign": "assigned",
+          "assignment.start": null,
+          "assignment.complete": null,
+          "assignment.cancel": null
+        },
+        "assigned": {
+          "assignment.assign": null,
+          "assignment.start": "working",
+          "assignment.complete": null,
+          "assignment.cancel": "cancelled"
+        },
+        "working": {
+          "assignment.assign": null,
+          "assignment.start": null,
+          "assignment.complete": "completed",
+          "assignment.cancel": "cancelled"
+        },
+        "completed": {
+          "assignment.assign": null,
+          "assignment.start": null,
+          "assignment.complete": null,
+          "assignment.cancel": null
+        },
+        "cancelled": {
+          "assignment.assign": null,
+          "assignment.start": null,
+          "assignment.complete": null,
+          "assignment.cancel": null
+        }
+      }
+    },
+    "capabilities": [
+      "assignment.read",
+      "assignment.command"
+    ],
+    "actions": {
+      "assignment.assign": {
+        "role": "work_manager",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "assigned",
+        "guard": "assignment",
+        "effect": "insert",
+        "trusted_facts": {
+          "eligible": "boolean",
+          "duplicate": "boolean"
+        },
+        "command_fields": [
+          "target_kind",
+          "target_id",
+          "assignee_principal_id",
+          "role_key",
+          "due_at"
+        ],
+        "event": "assignment.assign.v1",
+        "input": {
+          "target_kind": "case|task|obligation",
+          "target_id": "uuid",
+          "assignee_principal_id": "uuid",
+          "role_key": "key",
+          "due_at": "ts?"
+        }
+      },
+      "assignment.start": {
+        "role": "assignee",
+        "from_states": [
+          "assigned"
+        ],
+        "to": "working",
+        "guard": "self",
+        "effect": "start",
+        "trusted_facts": {
+          "is_assignee": "boolean"
+        },
+        "command_fields": [],
+        "event": "assignment.start.v1",
+        "input": {}
+      },
+      "assignment.complete": {
+        "role": "assignee",
+        "from_states": [
+          "working"
+        ],
+        "to": "completed",
+        "guard": "self",
+        "effect": "stamp_completion",
+        "trusted_facts": {
+          "is_assignee": "boolean"
+        },
+        "command_fields": [],
+        "event": "assignment.complete.v1",
+        "input": {}
+      },
+      "assignment.cancel": {
+        "role": "work_manager",
+        "from_states": [
+          "assigned",
+          "working"
+        ],
+        "to": "cancelled",
+        "guard": "reason",
+        "effect": "release",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "assignment.cancel.v1",
+        "input": {
+          "reason": "key"
+        }
+      }
+    },
+    "invariants": [
+      "有効な所属・対象アクセス必須",
+      "同一対象・担当・役割の有効割当は最大1件",
+      "完了時のみcompleted_at必須",
+      "agentには有効な委任必須"
+    ],
+    "policy": {
+      "read_roles": [
+        "assignee",
+        "viewer",
+        "work_manager"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "assignment.assign",
+      "assignment.start",
+      "assignment.complete"
+    ],
+    "projection": {
+      "internal": [
+        "assignment_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "target_kind",
+        "target_id",
+        "assignee_principal_id",
+        "role_key",
+        "due_at",
+        "completed_at"
+      ],
+      "external": []
+    },
+    "surface": {
+      "list": [
+        "assignment_id",
+        "status"
+      ],
+      "detail": [
+        "assignment_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "target_kind",
+        "target_id",
+        "assignee_principal_id",
+        "role_key",
+        "due_at",
+        "completed_at"
+      ]
+    },
+    "events": {
+      "assignment.assign": "assignment.assign.v1",
+      "assignment.start": "assignment.start.v1",
+      "assignment.complete": "assignment.complete.v1",
+      "assignment.cancel": "assignment.cancel.v1"
+    },
+    "metric": "count(completed)/count(non_cancelled)",
+    "tests": [
+      "assignment.ok",
+      "assignment.invalid",
+      "assignment.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.assignment",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "agreement": {
+    "definition": "承諾済み見積の特定版に合意した記録。",
+    "obp_mapping": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "agreement",
+      "primary_key": "agreement_id",
+      "fields": [
+        {
+          "key": "agreement_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "draft",
+            "active",
+            "fulfilled",
+            "terminated",
+            "cancelled"
+          ]
+        },
+        {
+          "key": "quote_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "quote_version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "case_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "contact_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "creditor_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "debtor_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "currency"
+        },
+        {
+          "key": "total_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "terms_digest",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "hash"
+        },
+        {
+          "key": "effective_on",
+          "type": "date",
+          "required": true,
+          "vdb_type": "date",
+          "codec": "date"
+        },
+        {
+          "key": "expires_on",
+          "type": "date",
+          "required": false,
+          "vdb_type": "date",
+          "codec": "date"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ],
+        [
+          "workspace_id",
+          "quote_id",
+          "quote_version"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "quote_id": "platform.case_quotes.quote_id",
+      "case_id": "platform.cases.case_id",
+      "contact_id": "platform.contacts.contact_id",
+      "creditor_party_id": "party.party_id",
+      "debtor_party_id": "party.party_id"
+    },
+    "lifecycle": {
+      "states": [
+        "draft",
+        "active",
+        "fulfilled",
+        "terminated",
+        "cancelled"
+      ],
+      "matrix": {
+        "NEW": {
+          "agreement.draft": "draft",
+          "agreement.activate": null,
+          "agreement.finish": null,
+          "agreement.terminate": null,
+          "agreement.cancel": null
+        },
+        "draft": {
+          "agreement.draft": null,
+          "agreement.activate": "active",
+          "agreement.finish": null,
+          "agreement.terminate": null,
+          "agreement.cancel": "cancelled"
+        },
+        "active": {
+          "agreement.draft": null,
+          "agreement.activate": null,
+          "agreement.finish": "fulfilled",
+          "agreement.terminate": "terminated",
+          "agreement.cancel": null
+        },
+        "fulfilled": {
+          "agreement.draft": null,
+          "agreement.activate": null,
+          "agreement.finish": null,
+          "agreement.terminate": null,
+          "agreement.cancel": null
+        },
+        "terminated": {
+          "agreement.draft": null,
+          "agreement.activate": null,
+          "agreement.finish": null,
+          "agreement.terminate": null,
+          "agreement.cancel": null
+        },
+        "cancelled": {
+          "agreement.draft": null,
+          "agreement.activate": null,
+          "agreement.finish": null,
+          "agreement.terminate": null,
+          "agreement.cancel": null
+        }
+      }
+    },
+    "capabilities": [
+      "agreement.read",
+      "agreement.command"
+    ],
+    "actions": {
+      "agreement.draft": {
+        "role": "contract_manager",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "draft",
+        "guard": "quote",
+        "effect": "pin_quote",
+        "trusted_facts": {
+          "accepted": "boolean",
+          "pin_matches": "boolean"
+        },
+        "command_fields": [
+          "quote_id",
+          "quote_version",
+          "case_id",
+          "contact_id",
+          "creditor_party_id",
+          "debtor_party_id",
+          "currency",
+          "total_minor",
+          "terms_digest",
+          "effective_on",
+          "expires_on"
+        ],
+        "event": "agreement.draft.v1",
+        "input": {
+          "quote_id": "uuid",
+          "quote_version": "rev",
+          "case_id": "uuid",
+          "contact_id": "uuid",
+          "creditor_party_id": "uuid",
+          "debtor_party_id": "uuid",
+          "currency": "currency",
+          "total_minor": "money",
+          "terms_digest": "hash",
+          "effective_on": "date",
+          "expires_on": "date?"
+        }
+      },
+      "agreement.activate": {
+        "role": "contract_approver",
+        "from_states": [
+          "draft"
+        ],
+        "to": "active",
+        "guard": "approval",
+        "effect": "freeze",
+        "trusted_facts": {
+          "accepted": "boolean",
+          "pin_matches": "boolean",
+          "independent": "boolean"
+        },
+        "command_fields": [],
+        "event": "agreement.activate.v1",
+        "input": {}
+      },
+      "agreement.finish": {
+        "role": "contract_manager",
+        "from_states": [
+          "active"
+        ],
+        "to": "fulfilled",
+        "guard": "fulfilled",
+        "effect": "close",
+        "trusted_facts": {
+          "all_fulfilled": "boolean"
+        },
+        "command_fields": [],
+        "event": "agreement.finish.v1",
+        "input": {}
+      },
+      "agreement.terminate": {
+        "role": "contract_manager",
+        "from_states": [
+          "active"
+        ],
+        "to": "terminated",
+        "guard": "reason",
+        "effect": "stop_future",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "agreement.terminate.v1",
+        "input": {
+          "reason": "key"
+        }
+      },
+      "agreement.cancel": {
+        "role": "contract_manager",
+        "from_states": [
+          "draft"
+        ],
+        "to": "cancelled",
+        "guard": "reason",
+        "effect": "close",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "agreement.cancel.v1",
+        "input": {
+          "reason": "key"
+        }
+      }
+    },
+    "invariants": [
+      "引用するquote_idとversionとcase_idとcontact_idが一致",
+      "承諾済みかつ見積合計と通貨を照合",
+      "有効化は作成者以外",
+      "確定条件は変更せず変更契約で追記",
+      "解約で既発生の債権は消さない"
+    ],
+    "policy": {
+      "read_roles": [
+        "contract_approver",
+        "contract_manager",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "quote_response.accept",
+      "agreement.draft",
+      "agreement.activate",
+      "obligation.create",
+      "agreement.finish"
+    ],
+    "projection": {
+      "internal": [
+        "agreement_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "quote_id",
+        "quote_version",
+        "case_id",
+        "contact_id",
+        "creditor_party_id",
+        "debtor_party_id",
+        "currency",
+        "total_minor",
+        "terms_digest",
+        "effective_on",
+        "expires_on"
+      ],
+      "external": [
+        "quote_id",
+        "quote_version",
+        "effective_on",
+        "expires_on",
+        "currency",
+        "total_minor"
+      ]
+    },
+    "surface": {
+      "list": [
+        "agreement_id",
+        "status",
+        "quote_id",
+        "quote_version"
+      ],
+      "detail": [
+        "agreement_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "quote_id",
+        "quote_version",
+        "case_id",
+        "contact_id",
+        "creditor_party_id",
+        "debtor_party_id",
+        "currency",
+        "total_minor",
+        "terms_digest",
+        "effective_on",
+        "expires_on"
+      ]
+    },
+    "events": {
+      "agreement.draft": "agreement.draft.v1",
+      "agreement.activate": "agreement.activate.v1",
+      "agreement.finish": "agreement.finish.v1",
+      "agreement.terminate": "agreement.terminate.v1",
+      "agreement.cancel": "agreement.cancel.v1"
+    },
+    "metric": "count(active)",
+    "tests": [
+      "agreement.ok",
+      "agreement.invalid",
+      "agreement.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.agreement",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "obligation": {
+    "definition": "契約中の個別の履行義務。利用権の付与も履行に含める。",
+    "obp_mapping": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "obligation",
+      "primary_key": "obligation_id",
+      "fields": [
+        {
+          "key": "obligation_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "pending",
+            "performing",
+            "fulfilled",
+            "waived"
+          ]
+        },
+        {
+          "key": "agreement_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "line_no",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "obligor_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "beneficiary_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "kind",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "deliver|provide|grant",
+          "options": [
+            "deliver",
+            "provide",
+            "grant"
+          ]
+        },
+        {
+          "key": "due_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "billable_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "fulfilled_at",
+          "type": "timestamptz",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "ts"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ],
+        [
+          "agreement_id",
+          "line_no"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "agreement_id": "agreement.agreement_id",
+      "obligor_party_id": "party.party_id",
+      "beneficiary_party_id": "party.party_id"
+    },
+    "lifecycle": {
+      "states": [
+        "pending",
+        "performing",
+        "fulfilled",
+        "waived"
+      ],
+      "matrix": {
+        "NEW": {
+          "obligation.create": "pending",
+          "obligation.start": null,
+          "obligation.fulfill": null,
+          "obligation.waive": null
+        },
+        "pending": {
+          "obligation.create": null,
+          "obligation.start": "performing",
+          "obligation.fulfill": "fulfilled",
+          "obligation.waive": "waived"
+        },
+        "performing": {
+          "obligation.create": null,
+          "obligation.start": null,
+          "obligation.fulfill": "fulfilled",
+          "obligation.waive": "waived"
+        },
+        "fulfilled": {
+          "obligation.create": null,
+          "obligation.start": null,
+          "obligation.fulfill": null,
+          "obligation.waive": null
+        },
+        "waived": {
+          "obligation.create": null,
+          "obligation.start": null,
+          "obligation.fulfill": null,
+          "obligation.waive": null
+        }
+      }
+    },
+    "capabilities": [
+      "obligation.read",
+      "obligation.command"
+    ],
+    "actions": {
+      "obligation.create": {
+        "role": "contract_manager",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "pending",
+        "guard": "active_contract",
+        "effect": "insert",
+        "trusted_facts": {
+          "contract_active": "boolean",
+          "within_limit": "boolean"
+        },
+        "command_fields": [
+          "agreement_id",
+          "line_no",
+          "obligor_party_id",
+          "beneficiary_party_id",
+          "kind",
+          "due_at",
+          "billable_minor"
+        ],
+        "event": "obligation.create.v1",
+        "input": {
+          "agreement_id": "uuid",
+          "line_no": "rev",
+          "obligor_party_id": "uuid",
+          "beneficiary_party_id": "uuid",
+          "kind": "deliver|provide|grant",
+          "due_at": "ts",
+          "billable_minor": "money"
+        }
+      },
+      "obligation.start": {
+        "role": "operator",
+        "from_states": [
+          "pending"
+        ],
+        "to": "performing",
+        "guard": "active_contract",
+        "effect": "start",
+        "trusted_facts": {
+          "contract_active": "boolean",
+          "within_limit": "boolean"
+        },
+        "command_fields": [],
+        "event": "obligation.start.v1",
+        "input": {}
+      },
+      "obligation.fulfill": {
+        "role": "operator",
+        "from_states": [
+          "pending",
+          "performing"
+        ],
+        "to": "fulfilled",
+        "guard": "evidence",
+        "effect": "record_evidence",
+        "trusted_facts": {
+          "has_evidence": "boolean"
+        },
+        "command_fields": [
+          "evidence_id",
+          "entitlement_id"
+        ],
+        "event": "obligation.fulfill.v1",
+        "input": {
+          "evidence_id": "uuid",
+          "entitlement_id": "uuid?"
+        }
+      },
+      "obligation.waive": {
+        "role": "contract_manager",
+        "from_states": [
+          "pending",
+          "performing"
+        ],
+        "to": "waived",
+        "guard": "reason",
+        "effect": "release",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "obligation.waive.v1",
+        "input": {
+          "reason": "key"
+        }
+      }
+    },
+    "invariants": [
+      "当事者は契約と一致",
+      "有効な明細の合計は契約金額以下",
+      "履行証跡とfulfilled_atを同時保存",
+      "grantは同一義務のEntitlementを要求",
+      "免除した義務は請求不可"
+    ],
+    "policy": {
+      "read_roles": [
+        "contract_manager",
+        "operator",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "agreement.activate",
+      "obligation.create",
+      "obligation.fulfill",
+      "invoice.draft"
+    ],
+    "projection": {
+      "internal": [
+        "obligation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "agreement_id",
+        "line_no",
+        "obligor_party_id",
+        "beneficiary_party_id",
+        "kind",
+        "due_at",
+        "billable_minor",
+        "fulfilled_at"
+      ],
+      "external": [
+        "line_no",
+        "kind",
+        "due_at",
+        "fulfilled_at"
+      ]
+    },
+    "surface": {
+      "list": [
+        "obligation_id",
+        "status",
+        "line_no",
+        "kind"
+      ],
+      "detail": [
+        "obligation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "agreement_id",
+        "line_no",
+        "obligor_party_id",
+        "beneficiary_party_id",
+        "kind",
+        "due_at",
+        "billable_minor",
+        "fulfilled_at"
+      ]
+    },
+    "events": {
+      "obligation.create": "obligation.create.v1",
+      "obligation.start": "obligation.start.v1",
+      "obligation.fulfill": "obligation.fulfill.v1",
+      "obligation.waive": "obligation.waive.v1"
+    },
+    "metric": "count(fulfilled_at<=due_at)/count(fulfilled)",
+    "tests": [
+      "obligation.ok",
+      "obligation.invalid",
+      "obligation.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.obligation",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "invoice": {
+    "definition": "契約に基づく請求。明細スナップショットを固定する。",
+    "obp_mapping": [
+      "resource",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "invoice",
+      "primary_key": "invoice_id",
+      "fields": [
+        {
+          "key": "invoice_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "draft",
+            "issued",
+            "discarded",
+            "partially_credited",
+            "credited"
+          ]
+        },
+        {
+          "key": "agreement_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "debtor_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "currency"
+        },
+        {
+          "key": "total_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "due_on",
+          "type": "date",
+          "required": true,
+          "vdb_type": "date",
+          "codec": "date"
+        },
+        {
+          "key": "lines_digest",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "hash"
+        },
+        {
+          "key": "invoice_no",
+          "type": "text",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "issued_at",
+          "type": "timestamptz",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "ts"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ],
+        [
+          "workspace_id",
+          "invoice_no"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "agreement_id": "agreement.agreement_id",
+      "debtor_party_id": "party.party_id"
+    },
+    "lifecycle": {
+      "states": [
+        "draft",
+        "issued",
+        "discarded",
+        "partially_credited",
+        "credited"
+      ],
+      "matrix": {
+        "NEW": {
+          "invoice.draft": "draft",
+          "invoice.issue": null,
+          "invoice.discard": null,
+          "invoice.credit": null,
+          "invoice.credit_final": null
+        },
+        "draft": {
+          "invoice.draft": null,
+          "invoice.issue": "issued",
+          "invoice.discard": "discarded",
+          "invoice.credit": null,
+          "invoice.credit_final": null
+        },
+        "issued": {
+          "invoice.draft": null,
+          "invoice.issue": null,
+          "invoice.discard": null,
+          "invoice.credit": "partially_credited",
+          "invoice.credit_final": "credited"
+        },
+        "discarded": {
+          "invoice.draft": null,
+          "invoice.issue": null,
+          "invoice.discard": null,
+          "invoice.credit": null,
+          "invoice.credit_final": null
+        },
+        "partially_credited": {
+          "invoice.draft": null,
+          "invoice.issue": null,
+          "invoice.discard": null,
+          "invoice.credit": "partially_credited",
+          "invoice.credit_final": "credited"
+        },
+        "credited": {
+          "invoice.draft": null,
+          "invoice.issue": null,
+          "invoice.discard": null,
+          "invoice.credit": null,
+          "invoice.credit_final": null
+        }
+      }
+    },
+    "capabilities": [
+      "invoice.read",
+      "invoice.command"
+    ],
+    "actions": {
+      "invoice.draft": {
+        "role": "billing",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "draft",
+        "guard": "invoice",
+        "effect": "insert",
+        "trusted_facts": {
+          "eligible": "boolean",
+          "total": "money",
+          "lines": "money"
+        },
+        "command_fields": [
+          "agreement_id",
+          "debtor_party_id",
+          "currency",
+          "total_minor",
+          "due_on",
+          "lines"
+        ],
+        "event": "invoice.draft.v1",
+        "input": {
+          "agreement_id": "uuid",
+          "debtor_party_id": "uuid",
+          "currency": "currency",
+          "total_minor": "money",
+          "due_on": "date",
+          "lines": "invoice_line_input[]"
+        }
+      },
+      "invoice.issue": {
+        "role": "billing_approver",
+        "from_states": [
+          "draft"
+        ],
+        "to": "issued",
+        "guard": "issue",
+        "effect": "open_receivable",
+        "trusted_facts": {
+          "eligible": "boolean",
+          "total": "money",
+          "lines": "money",
+          "independent": "boolean"
+        },
+        "command_fields": [],
+        "event": "invoice.issue.v1",
+        "input": {}
+      },
+      "invoice.discard": {
+        "role": "billing",
+        "from_states": [
+          "draft"
+        ],
+        "to": "discarded",
+        "guard": "reason",
+        "effect": "release_lines",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "invoice.discard.v1",
+        "input": {
+          "reason": "key"
+        }
+      },
+      "invoice.credit": {
+        "role": "billing_approver",
+        "from_states": [
+          "issued",
+          "partially_credited"
+        ],
+        "to": "partially_credited",
+        "guard": "partial_credit",
+        "effect": "post_credit",
+        "trusted_facts": {
+          "amount": "money",
+          "outstanding": "money",
+          "net": "money"
+        },
+        "command_fields": [
+          "amount_minor",
+          "reason",
+          "credit_lines"
+        ],
+        "event": "invoice.credit.v1",
+        "input": {
+          "amount_minor": "money",
+          "reason": "key",
+          "credit_lines": "credit_line_input[]"
+        }
+      },
+      "invoice.credit_final": {
+        "role": "billing_approver",
+        "from_states": [
+          "issued",
+          "partially_credited"
+        ],
+        "to": "credited",
+        "guard": "final_credit",
+        "effect": "post_credit",
+        "trusted_facts": {
+          "amount": "money",
+          "outstanding": "money",
+          "net": "money"
+        },
+        "command_fields": [
+          "amount_minor",
+          "reason",
+          "credit_lines"
+        ],
+        "event": "invoice.credit_final.v1",
+        "input": {
+          "amount_minor": "money",
+          "reason": "key",
+          "credit_lines": "credit_line_input[]"
+        }
+      }
+    },
+    "invariants": [
+      "1件以上の履行済み明細を必要とする",
+      "請求金額は明細合計と一致し正",
+      "発行時のみ番号と日時を採番",
+      "発行後の直接編集削除禁止。CreditNoteで減額し増額は別請求",
+      "入金済額に食い込む減額は先に消込取消"
+    ],
+    "policy": {
+      "read_roles": [
+        "billing",
+        "billing_approver",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "obligation.fulfill",
+      "invoice.draft",
+      "invoice.issue",
+      "receivable.open"
+    ],
+    "projection": {
+      "internal": [
+        "invoice_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "agreement_id",
+        "debtor_party_id",
+        "currency",
+        "total_minor",
+        "due_on",
+        "lines_digest",
+        "invoice_no",
+        "issued_at"
+      ],
+      "external": [
+        "invoice_no",
+        "issued_at",
+        "due_on",
+        "total_minor",
+        "currency"
+      ]
+    },
+    "surface": {
+      "list": [
+        "invoice_id",
+        "status",
+        "invoice_no",
+        "issued_at"
+      ],
+      "detail": [
+        "invoice_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "agreement_id",
+        "debtor_party_id",
+        "currency",
+        "total_minor",
+        "due_on",
+        "lines_digest",
+        "invoice_no",
+        "issued_at"
+      ]
+    },
+    "events": {
+      "invoice.draft": "invoice.draft.v1",
+      "invoice.issue": "invoice.issue.v1",
+      "invoice.discard": "invoice.discard.v1",
+      "invoice.credit": "invoice.credit.v1",
+      "invoice.credit_final": "invoice.credit_final.v1"
+    },
+    "metric": "sum(issued minus credit by currency)",
+    "tests": [
+      "invoice.ok",
+      "invoice.invalid",
+      "invoice.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.invoice",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "receivable": {
+    "definition": "請求書ごとの債権。取消や減額を反映した残高を持つ。",
+    "obp_mapping": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "receivable",
+      "primary_key": "receivable_id",
+      "fields": [
+        {
+          "key": "receivable_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "open",
+            "partial",
+            "settled",
+            "credited"
+          ]
+        },
+        {
+          "key": "invoice_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "debtor_party_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "currency"
+        },
+        {
+          "key": "original_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "credited_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "allocated_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "outstanding_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "due_on",
+          "type": "date",
+          "required": true,
+          "vdb_type": "date",
+          "codec": "date"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ],
+        [
+          "invoice_id"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "invoice_id": "invoice.invoice_id",
+      "debtor_party_id": "party.party_id"
+    },
+    "lifecycle": {
+      "states": [
+        "open",
+        "partial",
+        "settled",
+        "credited"
+      ],
+      "matrix": {
+        "NEW": {
+          "receivable.open": "open",
+          "receivable.refresh_open": null,
+          "receivable.refresh_partial": null,
+          "receivable.settle": null,
+          "receivable.close_credit": null
+        },
+        "open": {
+          "receivable.open": null,
+          "receivable.refresh_open": "open",
+          "receivable.refresh_partial": "partial",
+          "receivable.settle": "settled",
+          "receivable.close_credit": "credited"
+        },
+        "partial": {
+          "receivable.open": null,
+          "receivable.refresh_open": "open",
+          "receivable.refresh_partial": "partial",
+          "receivable.settle": "settled",
+          "receivable.close_credit": "credited"
+        },
+        "settled": {
+          "receivable.open": null,
+          "receivable.refresh_open": "open",
+          "receivable.refresh_partial": "partial",
+          "receivable.settle": "settled",
+          "receivable.close_credit": "credited"
+        },
+        "credited": {
+          "receivable.open": null,
+          "receivable.refresh_open": null,
+          "receivable.refresh_partial": null,
+          "receivable.settle": null,
+          "receivable.close_credit": null
+        }
+      }
+    },
+    "capabilities": [
+      "receivable.read",
+      "receivable.command"
+    ],
+    "actions": {
+      "receivable.open": {
+        "role": "ledger",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "open",
+        "guard": "issued",
+        "effect": "insert",
+        "trusted_facts": {
+          "issued": "boolean",
+          "total": "money",
+          "original": "money"
+        },
+        "command_fields": [],
+        "event": "receivable.open.v1",
+        "input": {}
+      },
+      "receivable.refresh_open": {
+        "role": "ledger",
+        "from_states": [
+          "open",
+          "partial",
+          "settled"
+        ],
+        "to": "open",
+        "guard": "balance_open",
+        "effect": "recompute",
+        "trusted_facts": {
+          "original": "money",
+          "credited": "money",
+          "allocated": "money"
+        },
+        "command_fields": [],
+        "event": "receivable.refresh_open.v1",
+        "input": {}
+      },
+      "receivable.refresh_partial": {
+        "role": "ledger",
+        "from_states": [
+          "open",
+          "partial",
+          "settled"
+        ],
+        "to": "partial",
+        "guard": "balance_partial",
+        "effect": "recompute",
+        "trusted_facts": {
+          "original": "money",
+          "credited": "money",
+          "allocated": "money"
+        },
+        "command_fields": [],
+        "event": "receivable.refresh_partial.v1",
+        "input": {}
+      },
+      "receivable.settle": {
+        "role": "ledger",
+        "from_states": [
+          "open",
+          "partial",
+          "settled"
+        ],
+        "to": "settled",
+        "guard": "balance_settled",
+        "effect": "recompute",
+        "trusted_facts": {
+          "original": "money",
+          "credited": "money",
+          "allocated": "money"
+        },
+        "command_fields": [],
+        "event": "receivable.settle.v1",
+        "input": {}
+      },
+      "receivable.close_credit": {
+        "role": "ledger",
+        "from_states": [
+          "open",
+          "partial",
+          "settled"
+        ],
+        "to": "credited",
+        "guard": "balance_credited",
+        "effect": "recompute",
+        "trusted_facts": {
+          "original": "money",
+          "credited": "money",
+          "allocated": "money"
+        },
+        "command_fields": [],
+        "event": "receivable.close_credit.v1",
+        "input": {}
+      }
+    },
+    "invariants": [
+      "請求書と1対1。発行と同一トランザクションで生成",
+      "残高=原額−有効減額−有効消込。全項目非負",
+      "期限超過は残高>0かつdue_on<基準日で導出",
+      "ledgerは内部専用"
+    ],
+    "policy": {
+      "read_roles": [
+        "ledger",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "invoice.issue",
+      "receivable.open",
+      "payment_allocation.apply",
+      "receivable.settle"
+    ],
+    "projection": {
+      "internal": [
+        "receivable_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "invoice_id",
+        "debtor_party_id",
+        "currency",
+        "original_minor",
+        "credited_minor",
+        "allocated_minor",
+        "outstanding_minor",
+        "due_on"
+      ],
+      "external": [
+        "invoice_id",
+        "due_on",
+        "outstanding_minor",
+        "currency"
+      ]
+    },
+    "surface": {
+      "list": [
+        "receivable_id",
+        "status",
+        "invoice_id",
+        "due_on"
+      ],
+      "detail": [
+        "receivable_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "invoice_id",
+        "debtor_party_id",
+        "currency",
+        "original_minor",
+        "credited_minor",
+        "allocated_minor",
+        "outstanding_minor",
+        "due_on"
+      ]
+    },
+    "events": {
+      "receivable.open": "receivable.open.v1",
+      "receivable.refresh_open": "receivable.refresh_open.v1",
+      "receivable.refresh_partial": "receivable.refresh_partial.v1",
+      "receivable.settle": "receivable.settle.v1",
+      "receivable.close_credit": "receivable.close_credit.v1"
+    },
+    "metric": "sum(outstanding_minor by currency)",
+    "tests": [
+      "receivable.ok",
+      "receivable.invalid",
+      "receivable.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.receivable",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  },
+  "payment_allocation": {
+    "definition": "確認済み入金の一部または全部を1債権に充当する。",
+    "obp_mapping": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "vdb_blueprint": {
+      "table_key": "payment_allocation",
+      "primary_key": "payment_allocation_id",
+      "fields": [
+        {
+          "key": "payment_allocation_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "workspace_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "project_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_by",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "created_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "updated_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "version",
+          "type": "integer",
+          "required": true,
+          "vdb_type": "number",
+          "codec": "rev"
+        },
+        {
+          "key": "idempotency_key",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "key"
+        },
+        {
+          "key": "status",
+          "type": "text",
+          "required": true,
+          "vdb_type": "select",
+          "codec": "state",
+          "options": [
+            "applied",
+            "reversed"
+          ]
+        },
+        {
+          "key": "payment_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "receivable_id",
+          "type": "uuid",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "uuid"
+        },
+        {
+          "key": "currency",
+          "type": "text",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "currency"
+        },
+        {
+          "key": "amount_minor",
+          "type": "bigint",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "money"
+        },
+        {
+          "key": "applied_at",
+          "type": "timestamptz",
+          "required": true,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "reversed_at",
+          "type": "timestamptz",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "ts"
+        },
+        {
+          "key": "reversal_reason",
+          "type": "text",
+          "required": false,
+          "vdb_type": "text",
+          "codec": "key"
+        }
+      ],
+      "unique": [
+        [
+          "workspace_id",
+          "project_id",
+          "idempotency_key"
+        ]
+      ]
+    },
+    "relations": {
+      "workspace_id": "platform.workspaces.workspace_id",
+      "project_id": "platform.projects.project_id",
+      "created_by": "identity.principals.principal_id",
+      "payment_id": "payment.payment_id",
+      "receivable_id": "receivable.receivable_id"
+    },
+    "lifecycle": {
+      "states": [
+        "applied",
+        "reversed"
+      ],
+      "matrix": {
+        "NEW": {
+          "payment_allocation.apply": "applied",
+          "payment_allocation.reverse": null
+        },
+        "applied": {
+          "payment_allocation.apply": null,
+          "payment_allocation.reverse": "reversed"
+        },
+        "reversed": {
+          "payment_allocation.apply": null,
+          "payment_allocation.reverse": null
+        }
+      }
+    },
+    "capabilities": [
+      "payment_allocation.read",
+      "payment_allocation.command"
+    ],
+    "actions": {
+      "payment_allocation.apply": {
+        "role": "cashier",
+        "from_states": [
+          "NEW"
+        ],
+        "to": "applied",
+        "guard": "allocation",
+        "effect": "post_allocation",
+        "trusted_facts": {
+          "confirmed": "boolean",
+          "same_party": "boolean",
+          "same_currency": "boolean",
+          "amount": "money",
+          "available": "money",
+          "outstanding": "money"
+        },
+        "command_fields": [
+          "payment_id",
+          "receivable_id",
+          "currency",
+          "amount_minor"
+        ],
+        "event": "payment_allocation.apply.v1",
+        "input": {
+          "payment_id": "uuid",
+          "receivable_id": "uuid",
+          "currency": "currency",
+          "amount_minor": "money"
+        }
+      },
+      "payment_allocation.reverse": {
+        "role": "finance_manager",
+        "from_states": [
+          "applied"
+        ],
+        "to": "reversed",
+        "guard": "reason",
+        "effect": "reverse_allocation",
+        "trusted_facts": {
+          "has_reason": "boolean"
+        },
+        "command_fields": [
+          "reason"
+        ],
+        "event": "payment_allocation.reverse.v1",
+        "input": {
+          "reason": "key"
+        }
+      }
+    },
+    "invariants": [
+      "正の金額のみ。決済確認済み・同一債務者・同一通貨",
+      "消込額は入金未充当額と債権残高の双方以下",
+      "行削除禁止",
+      "取消は全額のみ。部分取消は全取消後再消込",
+      "取消時に日時と理由を保存"
+    ],
+    "policy": {
+      "read_roles": [
+        "cashier",
+        "finance_manager",
+        "viewer"
+      ],
+      "write": "actions.*.role",
+      "scope": "workspace_id+project_id",
+      "deny_by_default": true
+    },
+    "workflow_template": [
+      "payment.confirm",
+      "payment_allocation.apply",
+      "receivable.refresh_partial|receivable.settle"
+    ],
+    "projection": {
+      "internal": [
+        "payment_allocation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "payment_id",
+        "receivable_id",
+        "currency",
+        "amount_minor",
+        "applied_at",
+        "reversed_at",
+        "reversal_reason"
+      ],
+      "external": []
+    },
+    "surface": {
+      "list": [
+        "payment_allocation_id",
+        "status"
+      ],
+      "detail": [
+        "payment_allocation_id",
+        "workspace_id",
+        "project_id",
+        "created_by",
+        "created_at",
+        "updated_at",
+        "version",
+        "idempotency_key",
+        "status",
+        "payment_id",
+        "receivable_id",
+        "currency",
+        "amount_minor",
+        "applied_at",
+        "reversed_at",
+        "reversal_reason"
+      ]
+    },
+    "events": {
+      "payment_allocation.apply": "payment_allocation.apply.v1",
+      "payment_allocation.reverse": "payment_allocation.reverse.v1"
+    },
+    "metric": "sum(applied.amount_minor by currency)",
+    "tests": [
+      "payment_allocation.ok",
+      "payment_allocation.invalid",
+      "payment_allocation.denied"
+    ],
+    "extension": {
+      "namespace": "extensions.payment_allocation",
+      "storage": "sidecar",
+      "override_core": false
+    },
+    "migration": {
+      "version": 1,
+      "source": "none",
+      "strategy": "additive",
+      "backfill": "explicit_mapping_only"
+    }
+  }
+}

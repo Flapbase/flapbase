@@ -43,14 +43,29 @@ A Flapbase Blueprint is not just a data table. Each Layer 2 Blueprint (such as `
 
 `Schema` · `Relation` · `State` · `Action` · `Invariant` · `Policy` · `Workflow` · `Permission` · `Surface` · `Projection` · `Metric` · `Test`
 
+## Machine-Readable Standard Blueprint Catalog v1 (`@flapbase/blueprints/v1`)
+
+Beyond the 3-layer conceptual hierarchy, `@flapbase/blueprints/v1` ships a machine-readable catalog of **17 business domains**, **155 business concepts**, and **20 shared archetypes** mapped to OBP's 4 elements (`being`, `resource`, `flow`, `context`):
+
+| Dimension | Count | Details |
+| :--- | ---: | :--- |
+| **Business Domains** | 17 | `01` Party & Relations through `17` Goals & Improvement |
+| **Business Concepts** | 155 | `P0`: 49 (`implemented`: 19, `partial`: 23, `missing`: 7), `P1`: 93, `P2`: 13 |
+| **Shared Archetypes** | 20 | `Party`, `Relationship`, `Resource`, `Role`, `Agreement`, `Obligation`, `Entitlement`, `Case`, `Work`, `Request`, `Decision`, `Transaction`, `LineItem`, `Movement`, `Allocation`, `Schedule`, `Document`, `Communication`, `Event`, `Measurement` |
+| **New P0 Executable Specs** | 7 | `party_relation` (2), `assignment` (4), `agreement` (5), `obligation` (4), `invoice` (5), `receivable` (5), `payment_allocation` (2) — **27 Actions**, **11 Bridges**, **21 Scenarios** |
+| **Existing P0 Adapters** | 42 | Compatibility adapters (`adapters.json` + `compat.js`) preserving legacy `case_actions` projections, `booking`/`listing` offer identity pins, and branded `WorkspaceProjectId` vs `BusinessProjectId` boundaries |
+
+The pure action engine (`prepare` / `plan` / `validate` / `vdbInput` / `balance`) enforces bare lowercase UUIDs, `bigint` minor-unit currency strings, optimistic locking (`version`), strict state transition matrices, canonical-JSON idempotency receipts (`IDEMPOTENCY_CONFLICT`), immutable issued invoices with `CreditNote` adjustments, double-bound payment allocation checks, and PostgreSQL constraints in `packages/self-host/schema/092_business_blueprints-platform.sql`.
+
 ## Concept Composition & AI Requirement Decomposition
 
 Rental cars, online expert consultations, and meeting rooms share the exact same `Reservation` + `Payment` + `Entitlement` backbone — differing only in domain-specific extensions (vehicle inspection, video meeting connector, smart-lock PIN).
 
-AI agents and developers can decompose natural-language requirements directly into reusable OBP Blueprints via CLI or MCP:
+AI agents and developers can inspect the 155-concept catalog, validate P0 action plans, and decompose natural-language requirements directly into reusable OBP Blueprints via CLI or MCP:
 
 ```sh
 flap blueprint list --layer 2
-flap blueprint inspect reservation
+flap blueprint list --catalog v1 --priority P0 --status missing
+flap blueprint inspect payment_allocation
 flap compose "法人向けに、月額制で専門家に相談できるサービスを作りたい。月3回まで相談でき、超過分は追加料金とする。"
 ```

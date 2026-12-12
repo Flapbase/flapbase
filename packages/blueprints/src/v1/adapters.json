@@ -1,0 +1,472 @@
+[
+  {
+    "id": "person",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#contacts"
+    ],
+    "policy": "project",
+    "target": "contactsを本人と名簿に分離",
+    "source_locator": "contacts.contact_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "organization",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#organizations"
+    ],
+    "policy": "wrap",
+    "target": "organizationsの識別子を共有",
+    "source_locator": "organizations.organization_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "contact",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#erase_contact"
+    ],
+    "policy": "wrap",
+    "target": "連絡対象の統合と消去",
+    "source_locator": "contacts.contact_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "contact_point",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#contact_points"
+    ],
+    "policy": "wrap",
+    "target": "用途別の到達先を管理",
+    "source_locator": "contact_points.(contact_id,channel)",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "affiliation",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#organization_id"
+    ],
+    "policy": "project",
+    "target": "兼務と有効期間を許す",
+    "source_locator": "contacts.contact_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "party_role",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#stage"
+    ],
+    "policy": "project",
+    "target": "顧客と仕入先を兼ねる",
+    "source_locator": "contacts.contact_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "consent",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#record_contact_consent"
+    ],
+    "policy": "wrap",
+    "target": "目的別に取得と撤回を記録",
+    "source_locator": "contact_consents.(contact_id,channel,purpose)",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "delegation",
+    "refs": [
+      "packages/self-host/schema/091_bookings-platform.sql#agent_delegations"
+    ],
+    "policy": "project",
+    "target": "本人と実行者と期限を記録",
+    "source_locator": "agent_delegations.agent_delegation_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "authorization_grant",
+    "refs": [
+      "packages/self-host/schema/091_bookings-platform.sql#capability_grants"
+    ],
+    "policy": "project",
+    "target": "対象と操作範囲を限定",
+    "source_locator": "capability_grants.capability_grant_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "portal_access",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#customer_portals"
+    ],
+    "policy": "project",
+    "target": "相手ごとに参照範囲を限定",
+    "source_locator": "customer_portals.workspace_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "inquiry",
+    "refs": [
+      "packages/self-host/cases.mjs#receive"
+    ],
+    "policy": "wrap",
+    "target": "受付から案件化し元の記録を維持",
+    "source_locator": "inquiries.inquiry_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "case",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#cases"
+    ],
+    "policy": "wrap",
+    "target": "複数の問い合わせを関連付け",
+    "source_locator": "cases.case_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "status_transition",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_status_changes"
+    ],
+    "policy": "wrap",
+    "target": "遷移元と変更理由を記録",
+    "source_locator": "case_status_changes.change_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "request",
+    "refs": [
+      "packages/self-host/cases.mjs#askCustomer"
+    ],
+    "policy": "wrap",
+    "target": "顧客への依頼を社内申請にも展開",
+    "source_locator": "case_requests.request_id | case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "response",
+    "refs": [
+      "packages/self-host/cases.mjs#answerRequest"
+    ],
+    "policy": "wrap",
+    "target": "提出物と依頼版を結ぶ",
+    "source_locator": "case_request_answers.request_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "decision",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_action_create"
+    ],
+    "policy": "project",
+    "target": "decisionを案件外にも適用",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "approval",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#customer_case_action_answer"
+    ],
+    "policy": "project",
+    "target": "対象版が変われば再審査",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "exception",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#exception"
+    ],
+    "policy": "project",
+    "target": "理由と解消条件を記録",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "business_project",
+    "refs": [
+      "packages/self-host/schema/050_projects-platform.sql#projects"
+    ],
+    "policy": "project",
+    "target": "システムのProjectと業務の期間を分離",
+    "source_locator": "business_project.business_project_id",
+    "write_owner": "new",
+    "group": "scope",
+    "scope": "platform.projects.project_id"
+  },
+  {
+    "id": "task",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#next_step"
+    ],
+    "policy": "project",
+    "target": "next_stepを担当期限完了条件へ拡張",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "deliverable",
+    "refs": [
+      "packages/self-host/cases.mjs#deliver"
+    ],
+    "policy": "wrap",
+    "target": "通知対象と成果物版を結ぶ",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "acceptance",
+    "refs": [
+      "packages/self-host/cases.mjs#receiveDelivery"
+    ],
+    "policy": "project",
+    "target": "受領と合否と差戻しを区別",
+    "source_locator": "case_actions.action_id",
+    "write_owner": "legacy",
+    "group": "case_action"
+  },
+  {
+    "id": "offering",
+    "refs": [
+      "packages/self-host/booking.mjs#saveOffer",
+      "packages/self-host/free-download.mjs#listing",
+      "packages/self-host/schema/091_bookings-platform.sql#booking_offers"
+    ],
+    "policy": "project",
+    "target": "予約商品と販売商品の提供条件を統一",
+    "source_locator": "booking_offers.offer_id | listing.record_id",
+    "write_owner": "legacy",
+    "group": "offer"
+  },
+  {
+    "id": "product",
+    "refs": [
+      "packages/self-host/free-download.mjs#listing"
+    ],
+    "policy": "project",
+    "target": "デジタルと物品の共通識別子",
+    "source_locator": "listing.record_id",
+    "write_owner": "legacy",
+    "group": "offer"
+  },
+  {
+    "id": "service",
+    "refs": [
+      "packages/self-host/booking.mjs#saveOffer"
+    ],
+    "policy": "project",
+    "target": "所要時間と履行条件を定義",
+    "source_locator": "booking_offers.offer_id",
+    "write_owner": "legacy",
+    "group": "offer"
+  },
+  {
+    "id": "offer_revision",
+    "refs": [
+      "packages/self-host/free-download.mjs#currentRevisionId",
+      "packages/self-host/schema/091_bookings-platform.sql#booking_offer_revisions"
+    ],
+    "policy": "project",
+    "target": "購入時の版を固定",
+    "source_locator": "booking_offer_revisions.(offer_id,revision) | release.record_id",
+    "write_owner": "legacy",
+    "group": "offer"
+  },
+  {
+    "id": "price",
+    "refs": [
+      "packages/self-host/free-download.mjs#amountMinor"
+    ],
+    "policy": "project",
+    "target": "金額通貨と適用期間を保持",
+    "source_locator": "booking_offer_revisions.(offer_id,revision) | release.record_id",
+    "write_owner": "legacy",
+    "group": "offer"
+  },
+  {
+    "id": "line_item",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_lines_valid"
+    ],
+    "policy": "project",
+    "target": "単価数量税丸めを取引時に固定",
+    "source_locator": "case_quotes.(quote_id,version,lines[ordinal])",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "entitlement",
+    "refs": [
+      "packages/self-host/membership-state.mjs#canReadMembership"
+    ],
+    "policy": "project",
+    "target": "対象期間と失効を統一",
+    "source_locator": "order.record_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "quote",
+    "refs": [
+      "packages/self-host/cases.mjs#saveQuote",
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_save",
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_send"
+    ],
+    "policy": "wrap",
+    "target": "提示版と回答を対応付ける",
+    "source_locator": "case_quotes.quote_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "quote_response",
+    "refs": [
+      "packages/self-host/cases.mjs#answerQuote",
+      "packages/self-host/schema/087_cases-platform.sql#customer_quote_answer"
+    ],
+    "policy": "wrap",
+    "target": "承諾と辞退を保存",
+    "source_locator": "case_quotes.quote_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "sales_order",
+    "refs": [
+      "packages/self-host/free-download.mjs#checkout"
+    ],
+    "policy": "project",
+    "target": "デジタル注文を複数明細へ拡張",
+    "source_locator": "order.record_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "fulfillment",
+    "refs": [
+      "packages/self-host/free-download.mjs#receive"
+    ],
+    "policy": "project",
+    "target": "注文明細ごとに提供済量を追跡",
+    "source_locator": "order.record_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "payment",
+    "refs": [
+      "packages/self-host/payment.mjs#createStripePayment",
+      "packages/self-host/free-download.mjs#confirmPayment"
+    ],
+    "policy": "wrap",
+    "target": "注文と決済結果を照合",
+    "source_locator": "vdb.records.(record_id,data.paymentSession)",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "resource",
+    "refs": [
+      "packages/self-host/booking.mjs#saveOffer"
+    ],
+    "policy": "project",
+    "target": "担当者設備場所を同一の予約対象に",
+    "source_locator": "booking_hosts.host_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "availability",
+    "refs": [
+      "packages/self-host/booking.mjs#slots"
+    ],
+    "policy": "wrap",
+    "target": "営業時間と例外を合成",
+    "source_locator": "booking_hosts.host_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "reservation",
+    "refs": [
+      "packages/self-host/booking.mjs#reserve"
+    ],
+    "policy": "wrap",
+    "target": "確定変更取消を一貫管理",
+    "source_locator": "bookings.booking_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "occurrence",
+    "refs": [
+      "packages/self-host/booking.mjs#fixedDate"
+    ],
+    "policy": "wrap",
+    "target": "定期枠と固定日を扱う",
+    "source_locator": "bookings.(series_id,occurrence,booking_id)",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "booking_outcome",
+    "refs": [
+      "packages/self-host/booking.mjs#recordOutcome"
+    ],
+    "policy": "wrap",
+    "target": "実施結果を予約と関連付け",
+    "source_locator": "bookings.booking_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "document",
+    "refs": [
+      "packages/self-host/schema/010_artifacts-artifact.sql#artifacts"
+    ],
+    "policy": "project",
+    "target": "成果物と業務記録を結ぶ",
+    "source_locator": "artifacts.artifact_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "revision",
+    "refs": [
+      "packages/self-host/schema/020_revisions-artifact.sql#artifact_revisions"
+    ],
+    "policy": "wrap",
+    "target": "公開済みの版を固定",
+    "source_locator": "artifact_revisions.artifact_revision_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  },
+  {
+    "id": "outcome_event",
+    "refs": [
+      "packages/self-host/schema/087_cases-platform.sql#record_outcome_event"
+    ],
+    "policy": "wrap",
+    "target": "発生元と観測時点を記録",
+    "source_locator": "outcome_events.event_id",
+    "write_owner": "legacy",
+    "group": "direct"
+  }
+]

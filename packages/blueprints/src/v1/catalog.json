@@ -1,0 +1,3063 @@
+[
+  {
+    "id": "person",
+    "domain_id": "01",
+    "name_en": "Person",
+    "name_ja": "個人",
+    "priority": "P0",
+    "archetype": "Party",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#contacts"
+    ],
+    "key_actions": [
+      "person.register",
+      "person.merge"
+    ]
+  },
+  {
+    "id": "organization",
+    "domain_id": "01",
+    "name_en": "Organization",
+    "name_ja": "組織",
+    "priority": "P0",
+    "archetype": "Party",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#organizations"
+    ],
+    "key_actions": [
+      "organization.register",
+      "organization.rename"
+    ]
+  },
+  {
+    "id": "contact",
+    "domain_id": "01",
+    "name_en": "Contact",
+    "name_ja": "名簿",
+    "priority": "P0",
+    "archetype": "Party",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#erase_contact"
+    ],
+    "key_actions": [
+      "contact.register",
+      "contact.erase"
+    ]
+  },
+  {
+    "id": "contact_point",
+    "domain_id": "01",
+    "name_en": "ContactPoint",
+    "name_ja": "連絡先",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#contact_points"
+    ],
+    "key_actions": [
+      "contact_point.verify",
+      "contact_point.retire"
+    ]
+  },
+  {
+    "id": "affiliation",
+    "domain_id": "01",
+    "name_en": "Affiliation",
+    "name_ja": "所属",
+    "priority": "P0",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#organization_id"
+    ],
+    "key_actions": [
+      "affiliation.join",
+      "affiliation.leave"
+    ]
+  },
+  {
+    "id": "party_role",
+    "domain_id": "01",
+    "name_en": "PartyRole",
+    "name_ja": "取引上の役割",
+    "priority": "P0",
+    "archetype": "Role",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#stage"
+    ],
+    "key_actions": [
+      "party_role.grant",
+      "party_role.revoke"
+    ]
+  },
+  {
+    "id": "party_relation",
+    "domain_id": "01",
+    "name_en": "PartyRelation",
+    "name_ja": "主体間関係",
+    "priority": "P0",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "party_relation.open",
+      "party_relation.end"
+    ]
+  },
+  {
+    "id": "org_unit",
+    "domain_id": "01",
+    "name_en": "OrgUnit",
+    "name_ja": "部署",
+    "priority": "P1",
+    "archetype": "Party",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "org_unit.create",
+      "org_unit.reparent"
+    ]
+  },
+  {
+    "id": "location",
+    "domain_id": "01",
+    "name_en": "Location",
+    "name_ja": "拠点",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "location.register",
+      "location.relocate"
+    ]
+  },
+  {
+    "id": "external_identifier",
+    "domain_id": "01",
+    "name_en": "ExternalIdentifier",
+    "name_ja": "外部識別子",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "external_identifier.link",
+      "external_identifier.unlink"
+    ]
+  },
+  {
+    "id": "consent",
+    "domain_id": "02",
+    "name_en": "Consent",
+    "name_ja": "利用同意",
+    "priority": "P0",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#record_contact_consent"
+    ],
+    "key_actions": [
+      "consent.grant",
+      "consent.withdraw"
+    ]
+  },
+  {
+    "id": "delegation",
+    "domain_id": "02",
+    "name_en": "Delegation",
+    "name_ja": "代理委任",
+    "priority": "P0",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/091_bookings-platform.sql#agent_delegations"
+    ],
+    "key_actions": [
+      "delegation.delegate",
+      "delegation.revoke"
+    ]
+  },
+  {
+    "id": "authorization_grant",
+    "domain_id": "02",
+    "name_en": "AuthorizationGrant",
+    "name_ja": "操作許可",
+    "priority": "P0",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/091_bookings-platform.sql#capability_grants"
+    ],
+    "key_actions": [
+      "authorization_grant.grant",
+      "authorization_grant.revoke"
+    ]
+  },
+  {
+    "id": "portal_access",
+    "domain_id": "02",
+    "name_en": "PortalAccess",
+    "name_ja": "外部共有",
+    "priority": "P0",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#customer_portals"
+    ],
+    "key_actions": [
+      "portal_access.share",
+      "portal_access.expire"
+    ]
+  },
+  {
+    "id": "retention_policy",
+    "domain_id": "02",
+    "name_en": "RetentionPolicy",
+    "name_ja": "保存条件",
+    "priority": "P1",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#contact_retention_days"
+    ],
+    "key_actions": [
+      "retention_policy.define",
+      "retention_policy.revise"
+    ]
+  },
+  {
+    "id": "mandate",
+    "domain_id": "02",
+    "name_en": "Mandate",
+    "name_ja": "決裁権限",
+    "priority": "P1",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "mandate.assign",
+      "mandate.revoke"
+    ]
+  },
+  {
+    "id": "inquiry",
+    "domain_id": "03",
+    "name_en": "Inquiry",
+    "name_ja": "問い合わせ",
+    "priority": "P0",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#receive"
+    ],
+    "key_actions": [
+      "inquiry.receive",
+      "inquiry.convert"
+    ]
+  },
+  {
+    "id": "case",
+    "domain_id": "03",
+    "name_en": "Case",
+    "name_ja": "案件",
+    "priority": "P0",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#cases"
+    ],
+    "key_actions": [
+      "case.open",
+      "case.transition"
+    ]
+  },
+  {
+    "id": "status_transition",
+    "domain_id": "03",
+    "name_en": "StatusTransition",
+    "name_ja": "状態変更",
+    "priority": "P0",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_status_changes"
+    ],
+    "key_actions": [
+      "status_transition.record",
+      "status_transition.list"
+    ]
+  },
+  {
+    "id": "opportunity",
+    "domain_id": "03",
+    "name_en": "Opportunity",
+    "name_ja": "商談",
+    "priority": "P1",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#outcome_stage_step"
+    ],
+    "key_actions": [
+      "opportunity.qualify",
+      "opportunity.close"
+    ]
+  },
+  {
+    "id": "lead",
+    "domain_id": "03",
+    "name_en": "Lead",
+    "name_ja": "見込み客",
+    "priority": "P1",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#stage"
+    ],
+    "key_actions": [
+      "lead.capture",
+      "lead.qualify"
+    ]
+  },
+  {
+    "id": "interaction",
+    "domain_id": "03",
+    "name_en": "Interaction",
+    "name_ja": "応対履歴",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#inquiry_activities_alias"
+    ],
+    "key_actions": [
+      "interaction.log",
+      "interaction.link"
+    ]
+  },
+  {
+    "id": "referral",
+    "domain_id": "03",
+    "name_en": "Referral",
+    "name_ja": "紹介",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "referral.refer",
+      "referral.confirm"
+    ]
+  },
+  {
+    "id": "account_assignment",
+    "domain_id": "03",
+    "name_en": "AccountAssignment",
+    "name_ja": "担当割当",
+    "priority": "P1",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "account_assignment.assign",
+      "account_assignment.transfer"
+    ]
+  },
+  {
+    "id": "request",
+    "domain_id": "04",
+    "name_en": "Request",
+    "name_ja": "依頼・申請",
+    "priority": "P0",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#askCustomer"
+    ],
+    "key_actions": [
+      "request.submit",
+      "request.withdraw"
+    ]
+  },
+  {
+    "id": "response",
+    "domain_id": "04",
+    "name_en": "Response",
+    "name_ja": "回答",
+    "priority": "P0",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#answerRequest"
+    ],
+    "key_actions": [
+      "response.submit",
+      "response.supersede"
+    ]
+  },
+  {
+    "id": "decision",
+    "domain_id": "04",
+    "name_en": "Decision",
+    "name_ja": "意思決定",
+    "priority": "P0",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_action_create"
+    ],
+    "key_actions": [
+      "decision.record",
+      "decision.supersede"
+    ]
+  },
+  {
+    "id": "approval",
+    "domain_id": "04",
+    "name_en": "Approval",
+    "name_ja": "承認",
+    "priority": "P0",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#customer_case_action_answer"
+    ],
+    "key_actions": [
+      "approval.approve",
+      "approval.decline"
+    ]
+  },
+  {
+    "id": "exception",
+    "domain_id": "04",
+    "name_en": "Exception",
+    "name_ja": "例外",
+    "priority": "P0",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#exception"
+    ],
+    "key_actions": [
+      "exception.raise",
+      "exception.resolve"
+    ]
+  },
+  {
+    "id": "review",
+    "domain_id": "04",
+    "name_en": "Review",
+    "name_ja": "審査",
+    "priority": "P1",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "review.review",
+      "review.return"
+    ]
+  },
+  {
+    "id": "approval_policy",
+    "domain_id": "04",
+    "name_en": "ApprovalPolicy",
+    "name_ja": "承認経路",
+    "priority": "P1",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "approval_policy.publish",
+      "approval_policy.retire"
+    ]
+  },
+  {
+    "id": "escalation",
+    "domain_id": "04",
+    "name_en": "Escalation",
+    "name_ja": "上申",
+    "priority": "P1",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "escalation.escalate",
+      "escalation.acknowledge"
+    ]
+  },
+  {
+    "id": "form_definition",
+    "domain_id": "04",
+    "name_en": "FormDefinition",
+    "name_ja": "申請様式",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "form_definition.publish",
+      "form_definition.retire"
+    ]
+  },
+  {
+    "id": "business_project",
+    "domain_id": "05",
+    "name_en": "Project",
+    "name_ja": "業務プロジェクト",
+    "priority": "P0",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/050_projects-platform.sql#projects"
+    ],
+    "key_actions": [
+      "business_project.start",
+      "business_project.close"
+    ]
+  },
+  {
+    "id": "task",
+    "domain_id": "05",
+    "name_en": "Task",
+    "name_ja": "作業",
+    "priority": "P0",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#next_step"
+    ],
+    "key_actions": [
+      "task.assign",
+      "task.complete"
+    ]
+  },
+  {
+    "id": "assignment",
+    "domain_id": "05",
+    "name_en": "Assignment",
+    "name_ja": "作業分担",
+    "priority": "P0",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "assignment.assign",
+      "assignment.start",
+      "assignment.complete",
+      "assignment.cancel"
+    ]
+  },
+  {
+    "id": "deliverable",
+    "domain_id": "05",
+    "name_en": "Deliverable",
+    "name_ja": "納品物",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#deliver"
+    ],
+    "key_actions": [
+      "deliverable.deliver",
+      "deliverable.revise"
+    ]
+  },
+  {
+    "id": "acceptance",
+    "domain_id": "05",
+    "name_en": "Acceptance",
+    "name_ja": "検収",
+    "priority": "P0",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#receiveDelivery"
+    ],
+    "key_actions": [
+      "acceptance.accept",
+      "acceptance.reject"
+    ]
+  },
+  {
+    "id": "milestone",
+    "domain_id": "05",
+    "name_en": "Milestone",
+    "name_ja": "節目",
+    "priority": "P1",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "milestone.reach",
+      "milestone.reopen"
+    ]
+  },
+  {
+    "id": "dependency",
+    "domain_id": "05",
+    "name_en": "Dependency",
+    "name_ja": "先行関係",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "dependency.link",
+      "dependency.unlink"
+    ]
+  },
+  {
+    "id": "work_order",
+    "domain_id": "05",
+    "name_en": "WorkOrder",
+    "name_ja": "作業指示",
+    "priority": "P1",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "work_order.issue",
+      "work_order.complete"
+    ]
+  },
+  {
+    "id": "work_log",
+    "domain_id": "05",
+    "name_en": "WorkLog",
+    "name_ja": "作業実績",
+    "priority": "P1",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "work_log.log",
+      "work_log.correct"
+    ]
+  },
+  {
+    "id": "checklist",
+    "domain_id": "05",
+    "name_en": "Checklist",
+    "name_ja": "点検表",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "checklist.check",
+      "checklist.complete"
+    ]
+  },
+  {
+    "id": "change_request",
+    "domain_id": "05",
+    "name_en": "ChangeRequest",
+    "name_ja": "変更依頼",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "change_request.submit",
+      "change_request.decide"
+    ]
+  },
+  {
+    "id": "issue",
+    "domain_id": "05",
+    "name_en": "Issue",
+    "name_ja": "課題",
+    "priority": "P1",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "issue.report",
+      "issue.resolve"
+    ]
+  },
+  {
+    "id": "offering",
+    "domain_id": "06",
+    "name_en": "Offering",
+    "name_ja": "提供商品",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#saveOffer",
+      "packages/self-host/free-download.mjs#listing",
+      "packages/self-host/schema/091_bookings-platform.sql#booking_offers"
+    ],
+    "key_actions": [
+      "offering.publish",
+      "offering.archive"
+    ]
+  },
+  {
+    "id": "product",
+    "domain_id": "06",
+    "name_en": "Product",
+    "name_ja": "商品",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/free-download.mjs#listing"
+    ],
+    "key_actions": [
+      "product.register",
+      "product.retire"
+    ]
+  },
+  {
+    "id": "service",
+    "domain_id": "06",
+    "name_en": "Service",
+    "name_ja": "サービス",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#saveOffer"
+    ],
+    "key_actions": [
+      "service.define",
+      "service.retire"
+    ]
+  },
+  {
+    "id": "offer_revision",
+    "domain_id": "06",
+    "name_en": "OfferRevision",
+    "name_ja": "提供条件版",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/free-download.mjs#currentRevisionId",
+      "packages/self-host/schema/091_bookings-platform.sql#booking_offer_revisions"
+    ],
+    "key_actions": [
+      "offer_revision.publish",
+      "offer_revision.pin"
+    ]
+  },
+  {
+    "id": "price",
+    "domain_id": "06",
+    "name_en": "Price",
+    "name_ja": "価格",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/free-download.mjs#amountMinor"
+    ],
+    "key_actions": [
+      "price.define",
+      "price.expire"
+    ]
+  },
+  {
+    "id": "line_item",
+    "domain_id": "06",
+    "name_en": "LineItem",
+    "name_ja": "取引明細",
+    "priority": "P0",
+    "archetype": "LineItem",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_lines_valid"
+    ],
+    "key_actions": [
+      "line_item.add",
+      "line_item.reprice"
+    ]
+  },
+  {
+    "id": "variant",
+    "domain_id": "06",
+    "name_en": "Variant",
+    "name_ja": "商品規格",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "variant.create",
+      "variant.disable"
+    ]
+  },
+  {
+    "id": "bundle",
+    "domain_id": "06",
+    "name_en": "Bundle",
+    "name_ja": "セット",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "bundle.compose",
+      "bundle.split"
+    ]
+  },
+  {
+    "id": "price_list",
+    "domain_id": "06",
+    "name_en": "PriceList",
+    "name_ja": "価格表",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "price_list.publish",
+      "price_list.expire"
+    ]
+  },
+  {
+    "id": "discount",
+    "domain_id": "06",
+    "name_en": "Discount",
+    "name_ja": "値引",
+    "priority": "P1",
+    "archetype": "LineItem",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "discount.apply",
+      "discount.remove"
+    ]
+  },
+  {
+    "id": "tax_category",
+    "domain_id": "06",
+    "name_en": "TaxCategory",
+    "name_ja": "税区分",
+    "priority": "P1",
+    "archetype": "Role",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "tax_category.classify",
+      "tax_category.retire"
+    ]
+  },
+  {
+    "id": "agreement",
+    "domain_id": "07",
+    "name_en": "Agreement",
+    "name_ja": "契約",
+    "priority": "P0",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "agreement.draft",
+      "agreement.activate",
+      "agreement.finish",
+      "agreement.terminate",
+      "agreement.cancel"
+    ]
+  },
+  {
+    "id": "obligation",
+    "domain_id": "07",
+    "name_en": "Obligation",
+    "name_ja": "履行義務",
+    "priority": "P0",
+    "archetype": "Obligation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "obligation.create",
+      "obligation.start",
+      "obligation.fulfill",
+      "obligation.waive"
+    ]
+  },
+  {
+    "id": "entitlement",
+    "domain_id": "07",
+    "name_en": "Entitlement",
+    "name_ja": "利用権",
+    "priority": "P0",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/membership-state.mjs#canReadMembership"
+    ],
+    "key_actions": [
+      "entitlement.grant",
+      "entitlement.revoke"
+    ]
+  },
+  {
+    "id": "subscription",
+    "domain_id": "07",
+    "name_en": "Subscription",
+    "name_ja": "継続契約",
+    "priority": "P1",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/membership-state.mjs#membershipEvent"
+    ],
+    "key_actions": [
+      "subscription.start",
+      "subscription.cancel"
+    ]
+  },
+  {
+    "id": "membership",
+    "domain_id": "07",
+    "name_en": "Membership",
+    "name_ja": "会員資格",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/membership-state.mjs#membershipState"
+    ],
+    "key_actions": [
+      "membership.enroll",
+      "membership.end"
+    ]
+  },
+  {
+    "id": "contract_amendment",
+    "domain_id": "07",
+    "name_en": "ContractAmendment",
+    "name_ja": "契約変更",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "contract_amendment.propose",
+      "contract_amendment.ratify"
+    ]
+  },
+  {
+    "id": "renewal",
+    "domain_id": "07",
+    "name_en": "Renewal",
+    "name_ja": "更新",
+    "priority": "P1",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "renewal.schedule",
+      "renewal.confirm"
+    ]
+  },
+  {
+    "id": "usage",
+    "domain_id": "07",
+    "name_en": "Usage",
+    "name_ja": "利用実績",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "usage.record",
+      "usage.reverse"
+    ]
+  },
+  {
+    "id": "quota",
+    "domain_id": "07",
+    "name_en": "Quota",
+    "name_ja": "利用枠",
+    "priority": "P1",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "quota.reserve",
+      "quota.consume"
+    ]
+  },
+  {
+    "id": "quote",
+    "domain_id": "08",
+    "name_en": "Quote",
+    "name_ja": "見積",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#saveQuote",
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_save",
+      "packages/self-host/schema/087_cases-platform.sql#case_quote_send"
+    ],
+    "key_actions": [
+      "quote.save",
+      "quote.send",
+      "quote.accept"
+    ]
+  },
+  {
+    "id": "quote_response",
+    "domain_id": "08",
+    "name_en": "QuoteResponse",
+    "name_ja": "見積回答",
+    "priority": "P0",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/cases.mjs#answerQuote",
+      "packages/self-host/schema/087_cases-platform.sql#customer_quote_answer"
+    ],
+    "key_actions": [
+      "quote_response.accept",
+      "quote_response.decline"
+    ]
+  },
+  {
+    "id": "sales_order",
+    "domain_id": "08",
+    "name_en": "SalesOrder",
+    "name_ja": "受注",
+    "priority": "P0",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/free-download.mjs#checkout"
+    ],
+    "key_actions": [
+      "sales_order.place",
+      "sales_order.cancel"
+    ]
+  },
+  {
+    "id": "fulfillment",
+    "domain_id": "08",
+    "name_en": "Fulfillment",
+    "name_ja": "履行",
+    "priority": "P0",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/free-download.mjs#receive"
+    ],
+    "key_actions": [
+      "fulfillment.provide",
+      "fulfillment.confirm"
+    ]
+  },
+  {
+    "id": "order_change",
+    "domain_id": "08",
+    "name_en": "OrderChange",
+    "name_ja": "受注変更",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "order_change.request",
+      "order_change.approve"
+    ]
+  },
+  {
+    "id": "return",
+    "domain_id": "08",
+    "name_en": "Return",
+    "name_ja": "返品",
+    "priority": "P1",
+    "archetype": "Movement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "return.receive",
+      "return.restock"
+    ]
+  },
+  {
+    "id": "credit_note",
+    "domain_id": "08",
+    "name_en": "CreditNote",
+    "name_ja": "減額訂正",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "credit_note.issue",
+      "credit_note.apply"
+    ]
+  },
+  {
+    "id": "sales_channel",
+    "domain_id": "08",
+    "name_en": "SalesChannel",
+    "name_ja": "販売経路",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "sales_channel.register",
+      "sales_channel.disable"
+    ]
+  },
+  {
+    "id": "invoice",
+    "domain_id": "09",
+    "name_en": "Invoice",
+    "name_ja": "請求書",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "invoice.draft",
+      "invoice.issue",
+      "invoice.discard",
+      "invoice.credit",
+      "invoice.credit_final"
+    ]
+  },
+  {
+    "id": "receivable",
+    "domain_id": "09",
+    "name_en": "Receivable",
+    "name_ja": "売掛・債権",
+    "priority": "P0",
+    "archetype": "Obligation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "receivable.open",
+      "receivable.refresh_open",
+      "receivable.refresh_partial",
+      "receivable.settle",
+      "receivable.close_credit"
+    ]
+  },
+  {
+    "id": "payment",
+    "domain_id": "09",
+    "name_en": "Payment",
+    "name_ja": "決済",
+    "priority": "P0",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/payment.mjs#createStripePayment",
+      "packages/self-host/free-download.mjs#confirmPayment"
+    ],
+    "key_actions": [
+      "payment.confirm",
+      "payment.reverse"
+    ]
+  },
+  {
+    "id": "payment_allocation",
+    "domain_id": "09",
+    "name_en": "PaymentAllocation",
+    "name_ja": "入金消込",
+    "priority": "P0",
+    "archetype": "Movement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "payment_allocation.apply",
+      "payment_allocation.reverse"
+    ]
+  },
+  {
+    "id": "refund",
+    "domain_id": "09",
+    "name_en": "Refund",
+    "name_ja": "返金",
+    "priority": "P1",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "refund.request",
+      "refund.confirm"
+    ]
+  },
+  {
+    "id": "receipt",
+    "domain_id": "09",
+    "name_en": "Receipt",
+    "name_ja": "領収証",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "receipt.issue",
+      "receipt.reissue"
+    ]
+  },
+  {
+    "id": "payment_schedule",
+    "domain_id": "09",
+    "name_en": "PaymentSchedule",
+    "name_ja": "支払予定",
+    "priority": "P1",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "payment_schedule.schedule",
+      "payment_schedule.reschedule"
+    ]
+  },
+  {
+    "id": "dunning",
+    "domain_id": "09",
+    "name_en": "Dunning",
+    "name_ja": "督促",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "dunning.remind",
+      "dunning.stop"
+    ]
+  },
+  {
+    "id": "settlement",
+    "domain_id": "09",
+    "name_en": "Settlement",
+    "name_ja": "精算",
+    "priority": "P1",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "settlement.reconcile",
+      "settlement.close"
+    ]
+  },
+  {
+    "id": "reconciliation",
+    "domain_id": "09",
+    "name_en": "Reconciliation",
+    "name_ja": "照合",
+    "priority": "P1",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "reconciliation.match",
+      "reconciliation.unmatch"
+    ]
+  },
+  {
+    "id": "purchase_request",
+    "domain_id": "10",
+    "name_en": "PurchaseRequest",
+    "name_ja": "購買申請",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "purchase_request.request",
+      "purchase_request.approve"
+    ]
+  },
+  {
+    "id": "rfq",
+    "domain_id": "10",
+    "name_en": "RFQ",
+    "name_ja": "相見積依頼",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "rfq.invite",
+      "rfq.close"
+    ]
+  },
+  {
+    "id": "supplier_quote",
+    "domain_id": "10",
+    "name_en": "SupplierQuote",
+    "name_ja": "仕入見積",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "supplier_quote.submit",
+      "supplier_quote.compare"
+    ]
+  },
+  {
+    "id": "purchase_order",
+    "domain_id": "10",
+    "name_en": "PurchaseOrder",
+    "name_ja": "発注",
+    "priority": "P1",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "purchase_order.issue",
+      "purchase_order.cancel"
+    ]
+  },
+  {
+    "id": "goods_receipt",
+    "domain_id": "10",
+    "name_en": "GoodsReceipt",
+    "name_ja": "入荷・役務受領",
+    "priority": "P1",
+    "archetype": "Movement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "goods_receipt.receive",
+      "goods_receipt.inspect"
+    ]
+  },
+  {
+    "id": "supplier_invoice",
+    "domain_id": "10",
+    "name_en": "SupplierInvoice",
+    "name_ja": "仕入請求",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "supplier_invoice.register",
+      "supplier_invoice.match"
+    ]
+  },
+  {
+    "id": "payable",
+    "domain_id": "10",
+    "name_en": "Payable",
+    "name_ja": "買掛・債務",
+    "priority": "P1",
+    "archetype": "Obligation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "payable.open",
+      "payable.settle"
+    ]
+  },
+  {
+    "id": "disbursement",
+    "domain_id": "10",
+    "name_en": "Disbursement",
+    "name_ja": "支出",
+    "priority": "P1",
+    "archetype": "Transaction",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "disbursement.authorize",
+      "disbursement.pay"
+    ]
+  },
+  {
+    "id": "expense_claim",
+    "domain_id": "10",
+    "name_en": "ExpenseClaim",
+    "name_ja": "経費精算",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "expense_claim.submit",
+      "expense_claim.reimburse"
+    ]
+  },
+  {
+    "id": "budget",
+    "domain_id": "10",
+    "name_en": "Budget",
+    "name_ja": "予算",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "budget.reserve",
+      "budget.release"
+    ]
+  },
+  {
+    "id": "cost_allocation",
+    "domain_id": "10",
+    "name_en": "CostAllocation",
+    "name_ja": "原価配賦",
+    "priority": "P2",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "cost_allocation.allocate",
+      "cost_allocation.reverse"
+    ]
+  },
+  {
+    "id": "resource",
+    "domain_id": "11",
+    "name_en": "Resource",
+    "name_ja": "利用対象",
+    "priority": "P0",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#saveOffer"
+    ],
+    "key_actions": [
+      "resource.register",
+      "resource.disable"
+    ]
+  },
+  {
+    "id": "availability",
+    "domain_id": "11",
+    "name_en": "Availability",
+    "name_ja": "空き時間",
+    "priority": "P0",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#slots"
+    ],
+    "key_actions": [
+      "availability.define",
+      "availability.exclude"
+    ]
+  },
+  {
+    "id": "reservation",
+    "domain_id": "11",
+    "name_en": "Reservation",
+    "name_ja": "予約",
+    "priority": "P0",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#reserve"
+    ],
+    "key_actions": [
+      "reservation.reserve",
+      "reservation.reschedule",
+      "reservation.cancel"
+    ]
+  },
+  {
+    "id": "occurrence",
+    "domain_id": "11",
+    "name_en": "Occurrence",
+    "name_ja": "開催回",
+    "priority": "P0",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#fixedDate"
+    ],
+    "key_actions": [
+      "occurrence.schedule",
+      "occurrence.cancel"
+    ]
+  },
+  {
+    "id": "booking_outcome",
+    "domain_id": "11",
+    "name_en": "BookingOutcome",
+    "name_ja": "参加結果",
+    "priority": "P0",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/booking.mjs#recordOutcome"
+    ],
+    "key_actions": [
+      "booking_outcome.record",
+      "booking_outcome.correct"
+    ]
+  },
+  {
+    "id": "capacity",
+    "domain_id": "11",
+    "name_en": "Capacity",
+    "name_ja": "定員",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/091_bookings-platform.sql#capacity"
+    ],
+    "key_actions": [
+      "capacity.set",
+      "capacity.adjust"
+    ]
+  },
+  {
+    "id": "hold",
+    "domain_id": "11",
+    "name_en": "Hold",
+    "name_ja": "仮押さえ",
+    "priority": "P1",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "hold.hold",
+      "hold.release"
+    ]
+  },
+  {
+    "id": "waitlist",
+    "domain_id": "11",
+    "name_en": "Waitlist",
+    "name_ja": "順番待ち",
+    "priority": "P1",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "waitlist.join",
+      "waitlist.promote"
+    ]
+  },
+  {
+    "id": "calendar_event",
+    "domain_id": "11",
+    "name_en": "CalendarEvent",
+    "name_ja": "予定",
+    "priority": "P1",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "calendar_event.schedule",
+      "calendar_event.cancel"
+    ]
+  },
+  {
+    "id": "allocation",
+    "domain_id": "11",
+    "name_en": "Allocation",
+    "name_ja": "資源割当",
+    "priority": "P1",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "allocation.allocate",
+      "allocation.release"
+    ]
+  },
+  {
+    "id": "asset",
+    "domain_id": "12",
+    "name_en": "Asset",
+    "name_ja": "個体資産",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "asset.register",
+      "asset.retire"
+    ]
+  },
+  {
+    "id": "custody",
+    "domain_id": "12",
+    "name_en": "Custody",
+    "name_ja": "貸出・返却",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "custody.checkout",
+      "custody.return"
+    ]
+  },
+  {
+    "id": "stock_location",
+    "domain_id": "12",
+    "name_en": "StockLocation",
+    "name_ja": "保管場所",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "stock_location.register",
+      "stock_location.close"
+    ]
+  },
+  {
+    "id": "stock_movement",
+    "domain_id": "12",
+    "name_en": "StockMovement",
+    "name_ja": "在庫移動",
+    "priority": "P1",
+    "archetype": "Movement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "stock_movement.post",
+      "stock_movement.reverse"
+    ]
+  },
+  {
+    "id": "stock_reservation",
+    "domain_id": "12",
+    "name_en": "StockReservation",
+    "name_ja": "在庫引当",
+    "priority": "P1",
+    "archetype": "Allocation",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "stock_reservation.reserve",
+      "stock_reservation.release"
+    ]
+  },
+  {
+    "id": "stocktake",
+    "domain_id": "12",
+    "name_en": "Stocktake",
+    "name_ja": "棚卸",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "stocktake.count",
+      "stocktake.adjust"
+    ]
+  },
+  {
+    "id": "shipment",
+    "domain_id": "12",
+    "name_en": "Shipment",
+    "name_ja": "出荷",
+    "priority": "P1",
+    "archetype": "Movement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "shipment.dispatch",
+      "shipment.cancel"
+    ]
+  },
+  {
+    "id": "delivery_proof",
+    "domain_id": "12",
+    "name_en": "DeliveryProof",
+    "name_ja": "配送受領",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "delivery_proof.capture",
+      "delivery_proof.verify"
+    ]
+  },
+  {
+    "id": "lot",
+    "domain_id": "12",
+    "name_en": "Lot",
+    "name_ja": "ロット",
+    "priority": "P2",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "lot.register",
+      "lot.trace"
+    ]
+  },
+  {
+    "id": "maintenance",
+    "domain_id": "12",
+    "name_en": "Maintenance",
+    "name_ja": "保守",
+    "priority": "P2",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "maintenance.schedule",
+      "maintenance.complete"
+    ]
+  },
+  {
+    "id": "replenishment",
+    "domain_id": "12",
+    "name_en": "Replenishment",
+    "name_ja": "補充",
+    "priority": "P2",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "replenishment.request",
+      "replenishment.order"
+    ]
+  },
+  {
+    "id": "document",
+    "domain_id": "13",
+    "name_en": "Document",
+    "name_ja": "文書",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/010_artifacts-artifact.sql#artifacts"
+    ],
+    "key_actions": [
+      "document.create",
+      "document.archive"
+    ]
+  },
+  {
+    "id": "revision",
+    "domain_id": "13",
+    "name_en": "Revision",
+    "name_ja": "版",
+    "priority": "P0",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/020_revisions-artifact.sql#artifact_revisions"
+    ],
+    "key_actions": [
+      "revision.publish",
+      "revision.pin"
+    ]
+  },
+  {
+    "id": "attachment",
+    "domain_id": "13",
+    "name_en": "Attachment",
+    "name_ja": "添付",
+    "priority": "P1",
+    "archetype": "Resource",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_request_file"
+    ],
+    "key_actions": [
+      "attachment.attach",
+      "attachment.detach"
+    ]
+  },
+  {
+    "id": "knowledge_item",
+    "domain_id": "13",
+    "name_en": "KnowledgeItem",
+    "name_ja": "知識",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/course-knowledge.mjs#createCourseKnowledge"
+    ],
+    "key_actions": [
+      "knowledge_item.index",
+      "knowledge_item.retire"
+    ]
+  },
+  {
+    "id": "evidence",
+    "domain_id": "13",
+    "name_en": "Evidence",
+    "name_ja": "証跡",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "evidence.capture",
+      "evidence.verify"
+    ]
+  },
+  {
+    "id": "signature",
+    "domain_id": "13",
+    "name_en": "Signature",
+    "name_ja": "署名",
+    "priority": "P1",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "signature.sign",
+      "signature.verify"
+    ]
+  },
+  {
+    "id": "template",
+    "domain_id": "13",
+    "name_en": "Template",
+    "name_ja": "帳票様式",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "template.publish",
+      "template.render"
+    ]
+  },
+  {
+    "id": "announcement",
+    "domain_id": "14",
+    "name_en": "Announcement",
+    "name_ja": "告知",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#announcements"
+    ],
+    "key_actions": [
+      "announcement.publish",
+      "announcement.retract"
+    ]
+  },
+  {
+    "id": "message",
+    "domain_id": "14",
+    "name_en": "Message",
+    "name_ja": "メッセージ",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#case_mail_enqueue_due"
+    ],
+    "key_actions": [
+      "message.send",
+      "message.receive"
+    ]
+  },
+  {
+    "id": "conversation",
+    "domain_id": "14",
+    "name_en": "Conversation",
+    "name_ja": "会話",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "conversation.open",
+      "conversation.close"
+    ]
+  },
+  {
+    "id": "segment",
+    "domain_id": "14",
+    "name_en": "Segment",
+    "name_ja": "対象群",
+    "priority": "P1",
+    "archetype": "Role",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/step-delivery/src/step-delivery.js#matchesDeliveryCondition"
+    ],
+    "key_actions": [
+      "segment.define",
+      "segment.evaluate"
+    ]
+  },
+  {
+    "id": "sequence",
+    "domain_id": "14",
+    "name_en": "Sequence",
+    "name_ja": "段階配信",
+    "priority": "P1",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/step-delivery/src/step-delivery.js#eligibleForScenario"
+    ],
+    "key_actions": [
+      "sequence.enroll",
+      "sequence.stop"
+    ]
+  },
+  {
+    "id": "delivery_attempt",
+    "domain_id": "14",
+    "name_en": "DeliveryAttempt",
+    "name_ja": "送達履歴",
+    "priority": "P1",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#announcement_deliveries"
+    ],
+    "key_actions": [
+      "delivery_attempt.record",
+      "delivery_attempt.retry"
+    ]
+  },
+  {
+    "id": "campaign",
+    "domain_id": "14",
+    "name_en": "Campaign",
+    "name_ja": "施策",
+    "priority": "P1",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "campaign.launch",
+      "campaign.close"
+    ]
+  },
+  {
+    "id": "touchpoint",
+    "domain_id": "14",
+    "name_en": "Touchpoint",
+    "name_ja": "接点",
+    "priority": "P1",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "touchpoint.capture",
+      "touchpoint.attribute"
+    ]
+  },
+  {
+    "id": "publication",
+    "domain_id": "14",
+    "name_en": "Publication",
+    "name_ja": "掲載",
+    "priority": "P1",
+    "archetype": "Document",
+    "obp_elements": [
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "publication.publish",
+      "publication.unpublish"
+    ]
+  },
+  {
+    "id": "ticket",
+    "domain_id": "15",
+    "name_en": "Ticket",
+    "name_ja": "対応票",
+    "priority": "P1",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/business-workflows/.base/business-workflows.json#support_requests_list"
+    ],
+    "key_actions": [
+      "ticket.open",
+      "ticket.resolve",
+      "ticket.reopen"
+    ]
+  },
+  {
+    "id": "sla",
+    "domain_id": "15",
+    "name_en": "SLA",
+    "name_ja": "対応期限",
+    "priority": "P1",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "sla.define",
+      "sla.evaluate"
+    ]
+  },
+  {
+    "id": "feedback",
+    "domain_id": "15",
+    "name_en": "Feedback",
+    "name_ja": "評価",
+    "priority": "P1",
+    "archetype": "Communication",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "feedback.collect",
+      "feedback.respond"
+    ]
+  },
+  {
+    "id": "incident",
+    "domain_id": "15",
+    "name_en": "Incident",
+    "name_ja": "障害・事故",
+    "priority": "P1",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "incident.report",
+      "incident.resolve"
+    ]
+  },
+  {
+    "id": "inspection",
+    "domain_id": "15",
+    "name_en": "Inspection",
+    "name_ja": "検査",
+    "priority": "P2",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "inspection.inspect",
+      "inspection.decide"
+    ]
+  },
+  {
+    "id": "corrective_action",
+    "domain_id": "15",
+    "name_en": "CorrectiveAction",
+    "name_ja": "是正措置",
+    "priority": "P2",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "corrective_action.assign",
+      "corrective_action.verify"
+    ]
+  },
+  {
+    "id": "risk",
+    "domain_id": "15",
+    "name_en": "Risk",
+    "name_ja": "リスク",
+    "priority": "P2",
+    "archetype": "Case",
+    "obp_elements": [
+      "being",
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "risk.assess",
+      "risk.mitigate"
+    ]
+  },
+  {
+    "id": "application",
+    "domain_id": "16",
+    "name_en": "Application",
+    "name_ja": "応募・申込",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/recruitment.mjs#submit"
+    ],
+    "key_actions": [
+      "application.submit",
+      "application.withdraw"
+    ]
+  },
+  {
+    "id": "selection",
+    "domain_id": "16",
+    "name_en": "Selection",
+    "name_ja": "選考",
+    "priority": "P1",
+    "archetype": "Decision",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/recruitment.mjs#recordSelection"
+    ],
+    "key_actions": [
+      "selection.evaluate",
+      "selection.decide"
+    ]
+  },
+  {
+    "id": "enrollment",
+    "domain_id": "16",
+    "name_en": "Enrollment",
+    "name_ja": "参加登録",
+    "priority": "P1",
+    "archetype": "Relationship",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/course.mjs#assign"
+    ],
+    "key_actions": [
+      "enrollment.enroll",
+      "enrollment.withdraw"
+    ]
+  },
+  {
+    "id": "progress",
+    "domain_id": "16",
+    "name_en": "Progress",
+    "name_ja": "進捗",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "partial",
+    "existing_code_refs": [
+      "packages/self-host/course.mjs#learn"
+    ],
+    "key_actions": [
+      "progress.record",
+      "progress.complete"
+    ]
+  },
+  {
+    "id": "engagement",
+    "domain_id": "16",
+    "name_en": "Engagement",
+    "name_ja": "就業関係",
+    "priority": "P1",
+    "archetype": "Agreement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "engagement.start",
+      "engagement.end"
+    ]
+  },
+  {
+    "id": "skill",
+    "domain_id": "16",
+    "name_en": "Skill",
+    "name_ja": "スキル",
+    "priority": "P2",
+    "archetype": "Role",
+    "obp_elements": [
+      "being",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "skill.assess",
+      "skill.update"
+    ]
+  },
+  {
+    "id": "credential",
+    "domain_id": "16",
+    "name_en": "Credential",
+    "name_ja": "資格",
+    "priority": "P2",
+    "archetype": "Entitlement",
+    "obp_elements": [
+      "being",
+      "resource",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "credential.issue",
+      "credential.expire"
+    ]
+  },
+  {
+    "id": "shift",
+    "domain_id": "16",
+    "name_en": "Shift",
+    "name_ja": "勤務予定",
+    "priority": "P2",
+    "archetype": "Schedule",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "shift.schedule",
+      "shift.swap"
+    ]
+  },
+  {
+    "id": "attendance",
+    "domain_id": "16",
+    "name_en": "Attendance",
+    "name_ja": "勤怠",
+    "priority": "P2",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "attendance.clock_in",
+      "attendance.clock_out"
+    ]
+  },
+  {
+    "id": "leave",
+    "domain_id": "16",
+    "name_en": "Leave",
+    "name_ja": "休暇",
+    "priority": "P2",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "leave.request",
+      "leave.approve"
+    ]
+  },
+  {
+    "id": "outcome_event",
+    "domain_id": "17",
+    "name_en": "OutcomeEvent",
+    "name_ja": "成果イベント",
+    "priority": "P0",
+    "archetype": "Event",
+    "obp_elements": [
+      "flow",
+      "context"
+    ],
+    "impl_status": "implemented",
+    "existing_code_refs": [
+      "packages/self-host/schema/087_cases-platform.sql#record_outcome_event"
+    ],
+    "key_actions": [
+      "outcome_event.record",
+      "outcome_event.link"
+    ]
+  },
+  {
+    "id": "goal",
+    "domain_id": "17",
+    "name_en": "Goal",
+    "name_ja": "目標",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "goal.set",
+      "goal.close"
+    ]
+  },
+  {
+    "id": "metric",
+    "domain_id": "17",
+    "name_en": "Metric",
+    "name_ja": "指標",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "metric.define",
+      "metric.version"
+    ]
+  },
+  {
+    "id": "observation",
+    "domain_id": "17",
+    "name_en": "Observation",
+    "name_ja": "実測値",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "observation.record",
+      "observation.correct"
+    ]
+  },
+  {
+    "id": "proposal",
+    "domain_id": "17",
+    "name_en": "Proposal",
+    "name_ja": "改善案",
+    "priority": "P1",
+    "archetype": "Request",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "proposal.propose",
+      "proposal.decide"
+    ]
+  },
+  {
+    "id": "evaluation",
+    "domain_id": "17",
+    "name_en": "Evaluation",
+    "name_ja": "効果検証",
+    "priority": "P1",
+    "archetype": "Measurement",
+    "obp_elements": [
+      "resource",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "evaluation.evaluate",
+      "evaluation.publish"
+    ]
+  },
+  {
+    "id": "experiment",
+    "domain_id": "17",
+    "name_en": "Experiment",
+    "name_ja": "試行",
+    "priority": "P2",
+    "archetype": "Work",
+    "obp_elements": [
+      "being",
+      "flow",
+      "context"
+    ],
+    "impl_status": "missing",
+    "existing_code_refs": [],
+    "key_actions": [
+      "experiment.start",
+      "experiment.stop"
+    ]
+  }
+]
