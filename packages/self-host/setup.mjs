@@ -18,6 +18,7 @@ const schemaFiles = [
   'schema/093_shared_understanding-platform.sql',
   'schema/094_readiness_evidence-platform.sql',
   'schema/095_evolution_graph-platform.sql',
+  'schema/096_governance_state-platform.sql',
   'auth-schema.sql',
 ]
 
@@ -51,6 +52,7 @@ const blueprintSchemaFiles = [
   'schema/093_shared_understanding-platform.sql',
   'schema/094_readiness_evidence-platform.sql',
   'schema/095_evolution_graph-platform.sql',
+  'schema/096_governance_state-platform.sql',
 ]
 
 export const setupBlueprintsSchema = pool => transaction(pool, async client => {
