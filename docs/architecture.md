@@ -39,6 +39,8 @@ flowchart TD
 - **Change Impact Analysis & Process Metrics** — Mechanical extraction of affected rules, surfaces, workflows, custom extensions, and in-flight records before any change ships, paired with operational bottleneck detection.
 - **MCP Interface** — AI agents inspect the structured business graph, analyze process bottlenecks, propose rule changes, run impact and scenario checks, and prepare overlay clones while humans confirm production rollouts.
 
+- **Trust Boundaries & Execution Environment Independence** — Business logic accesses time (`clock`), randomness (`random`), persistence (`store`), and external effects (`effects`) exclusively through `ExecutionContext`, enabling identical applications to run in live production or in the **Crossload** virtual execution environment (see [concepts/execution-environment-independence.md](concepts/execution-environment-independence.md)).
+
 ## Trust Boundaries
 
 Data lives in three separate boundaries, and information crosses them only through Actions and explicit Projections:

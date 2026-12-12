@@ -360,12 +360,15 @@ CREATE TABLE IF NOT EXISTS platform.bp_work_evidences (
 CREATE TABLE IF NOT EXISTS platform.bp_action_receipts (
     workspace_id uuid NOT NULL,
     project_id uuid NOT NULL,
+    environment_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000000'::uuid,
     idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 200),
     actor_principal_id uuid NOT NULL REFERENCES identity.principals(principal_id) ON DELETE RESTRICT,
+    definition_version text NOT NULL DEFAULT 'v1' CHECK (length(btrim(definition_version)) BETWEEN 1 AND 120),
     canonical_command text NOT NULL,
     result_json jsonb NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (workspace_id, project_id, idempotency_key),
+    occurred_at timestamptz NOT NULL DEFAULT now(),
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (workspace_id, project_id, environment_id, idempotency_key),
     FOREIGN KEY (workspace_id, project_id) REFERENCES platform.projects(workspace_id, project_id) ON DELETE RESTRICT
 );
 
@@ -373,15 +376,25 @@ CREATE TABLE IF NOT EXISTS platform.bp_event_outbox (
     event_id uuid NOT NULL DEFAULT gen_random_uuid(),
     workspace_id uuid NOT NULL,
     project_id uuid NOT NULL,
+    environment_id uuid NOT NULL DEFAULT '00000000-0000-4000-8000-000000000000'::uuid,
+    blueprint_id text NOT NULL DEFAULT 'unknown' CHECK (length(btrim(blueprint_id)) BETWEEN 1 AND 120),
     entity_id uuid NOT NULL,
     entity_version integer NOT NULL CHECK (entity_version BETWEEN 1 AND 2147483647),
+    action_id text NOT NULL DEFAULT 'unknown' CHECK (length(btrim(action_id)) BETWEEN 1 AND 200),
     event_name text NOT NULL CHECK (length(btrim(event_name)) BETWEEN 1 AND 200),
     actor_principal_id uuid NOT NULL REFERENCES identity.principals(principal_id) ON DELETE RESTRICT,
+    correlation_id uuid NOT NULL DEFAULT gen_random_uuid(),
+    causation_id uuid,
+    definition_version text NOT NULL DEFAULT 'v1' CHECK (length(btrim(definition_version)) BETWEEN 1 AND 120),
     payload jsonb NOT NULL DEFAULT '{}'::jsonb,
-    occurred_at timestamptz NOT NULL DEFAULT now(),
+    occurred_at timestamptz NOT NULL,
+    recorded_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id),
-    UNIQUE (workspace_id, project_id, entity_id, entity_version, event_name),
+    UNIQUE (workspace_id, project_id, environment_id, entity_id, entity_version, event_name),
     FOREIGN KEY (workspace_id, project_id) REFERENCES platform.projects(workspace_id, project_id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS bp_event_outbox_correlation_idx
+    ON platform.bp_event_outbox (workspace_id, project_id, environment_id, correlation_id, occurred_at);
 
 REVOKE ALL ON FUNCTION platform.bp_enforce_party_relation_no_overlap() FROM PUBLIC;

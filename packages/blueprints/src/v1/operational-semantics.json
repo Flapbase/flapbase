@@ -1,0 +1,98 @@
+{
+  "service": {
+    "temporal": { "effective_from": "effective_from", "effective_until": "effective_until" },
+    "quantity": { "field": "capacity", "unit": "slot" },
+    "capacity": { "field": "capacity", "unit": "concurrent_bookings" },
+    "duration": { "field": "duration_minutes", "unit": "minute" },
+    "cost": { "field": "variable_cost_minor", "unit": "JPY" },
+    "resource_usage": [{ "type": "staff", "quantity": 1, "mode": "occupy" }],
+    "observable": ["booking_count", "cancellation_rate", "utilization", "revenue_minor"],
+    "controllable": ["price_minor", "duration_minutes", "capacity"],
+    "external_input": ["customer_demand", "cancellation_event"],
+    "external_effect": ["SendEmail", "ChargePayment", "Notify"]
+  },
+  "reservation": {
+    "temporal": { "start": "starts_at", "end": "ends_at" },
+    "quantity": { "field": "seats", "unit": "seat" },
+    "capacity": { "field": "capacity", "unit": "seat" },
+    "duration": { "field": "duration_minutes", "unit": "minute" },
+    "cost": { "field": "amount", "unit": "JPY" },
+    "resource_usage": [{ "type": "host_calendar_slot", "quantity": 1, "mode": "occupy" }],
+    "observable": ["confirmed_count", "no_show_rate", "cancellation_rate", "lead_time_hours"],
+    "controllable": ["cancel_deadline_minutes", "buffer_minutes", "price_amount"],
+    "external_input": ["booking_request", "customer_cancel", "customer_reschedule"],
+    "external_effect": ["SendEmail", "ChargePayment", "CallAPI", "Notify"]
+  },
+  "agreement": {
+    "temporal": { "start": "effective_on", "end": "expires_on" },
+    "quantity": { "field": "obligation_count", "unit": "obligation" },
+    "capacity": null,
+    "duration": { "derived": "expires_on - effective_on", "unit": "day" },
+    "cost": { "field": "total_minor", "unit": "currency" },
+    "resource_usage": [],
+    "observable": ["active_agreements", "termination_rate", "contract_value_minor"],
+    "controllable": ["total_minor", "effective_on", "expires_on"],
+    "external_input": ["quote_acceptance", "termination_notice"],
+    "external_effect": ["SendEmail", "Notify"]
+  },
+  "obligation": {
+    "temporal": { "due": "due_on", "completed": "fulfilled_at" },
+    "quantity": { "field": "billable_minor", "unit": "currency" },
+    "capacity": null,
+    "duration": { "derived": "fulfilled_at - created_at", "unit": "hour" },
+    "cost": { "field": "billable_minor", "unit": "currency" },
+    "resource_usage": [{ "type": "assignee_principal", "quantity": 1, "mode": "consume" }],
+    "observable": ["fulfillment_rate", "overdue_rate", "cycle_time_hours"],
+    "controllable": ["due_on", "billable_minor"],
+    "external_input": ["work_evidence_submission"],
+    "external_effect": ["ShipProduct", "Notify"]
+  },
+  "invoice": {
+    "temporal": { "issued": "issued_at", "due": "due_on" },
+    "quantity": { "field": "total_minor", "unit": "currency" },
+    "capacity": null,
+    "duration": { "derived": "due_on - issued_at", "unit": "day" },
+    "cost": { "field": "total_minor", "unit": "currency" },
+    "resource_usage": [],
+    "observable": ["issued_total_minor", "credit_note_rate", "dso_days"],
+    "controllable": ["due_on"],
+    "external_input": ["billing_dispute"],
+    "external_effect": ["SendEmail", "CallAPI"]
+  },
+  "receivable": {
+    "temporal": { "due": "due_on" },
+    "quantity": { "field": "outstanding_minor", "unit": "currency" },
+    "capacity": null,
+    "duration": { "derived": "settled_at - created_at", "unit": "day" },
+    "cost": { "field": "outstanding_minor", "unit": "currency" },
+    "resource_usage": [],
+    "observable": ["open_receivables_minor", "collection_rate", "aging_days"],
+    "controllable": ["due_on"],
+    "external_input": ["payment_receipt"],
+    "external_effect": ["Notify"]
+  },
+  "payment_allocation": {
+    "temporal": { "occurred": "created_at", "reversed": "reversed_at" },
+    "quantity": { "field": "amount_minor", "unit": "currency" },
+    "capacity": null,
+    "duration": null,
+    "cost": { "field": "amount_minor", "unit": "currency" },
+    "resource_usage": [{ "type": "payment_available_minor", "quantity": "amount_minor", "mode": "consume" }],
+    "observable": ["allocated_total_minor", "reversal_rate"],
+    "controllable": ["amount_minor"],
+    "external_input": ["payment_confirmation", "chargeback"],
+    "external_effect": ["ChargePayment", "Notify"]
+  },
+  "assignment": {
+    "temporal": { "due": "due_at", "completed": "completed_at" },
+    "quantity": { "field": "active_assignments", "unit": "task" },
+    "capacity": { "field": "max_concurrent_tasks", "unit": "task" },
+    "duration": { "derived": "completed_at - created_at", "unit": "hour" },
+    "cost": null,
+    "resource_usage": [{ "type": "assignee_principal", "quantity": 1, "mode": "occupy" }],
+    "observable": ["completion_rate", "queue_dwell_hours", "throughput_per_actor"],
+    "controllable": ["assignee_principal_id", "due_at"],
+    "external_input": ["work_arrival"],
+    "external_effect": ["Notify", "ExecuteAgent"]
+  }
+}

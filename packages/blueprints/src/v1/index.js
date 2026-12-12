@@ -42,6 +42,7 @@ export const P0_SPECS_V1 = Object.freeze(loadJson('./p0.json'))
 export const BRIDGES_V1 = Object.freeze(loadJson('./bridges.json'))
 export const ADAPTERS_V1 = Object.freeze(loadJson('./adapters.json'))
 export const SCENARIOS_V1 = Object.freeze(loadJson('./scenarios.json'))
+export const OPERATIONAL_SEMANTICS_V1 = Object.freeze(loadJson('./operational-semantics.json'))
 
 export function listCatalogV1Concepts(filter = {}) {
   const q = typeof filter.query === 'string' ? filter.query.trim().toLowerCase() : ''
@@ -65,11 +66,13 @@ export function getCatalogV1Concept(id) {
   const domJa = BLUEPRINT_METADATA_V1.domains[concept.domain_id] ?? '不明'
   const p0Spec = Object.hasOwn(P0_SPECS_V1, id) ? P0_SPECS_V1[id] : null
   const adapter = Object.hasOwn(ADAPTERS_V1, id) ? ADAPTERS_V1[id] : null
+  const operationalSemantics = Object.hasOwn(OPERATIONAL_SEMANTICS_V1, id) ? OPERATIONAL_SEMANTICS_V1[id] : null
   return {
     concept,
     domain: { id: concept.domain_id, ja: domJa },
     p0Spec,
     adapter,
+    operationalSemantics,
   }
 }
 
@@ -87,3 +90,5 @@ export {
   validateCommand,
   vdbInput,
 }
+
+export * from './runtime.js'
