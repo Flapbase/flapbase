@@ -93,3 +93,5 @@ export {
 
 export * from './runtime.js'
 export * from './shared-understanding.js'
+export * from './business-architecture.js'
+export * from './intelligence-governance.js'
