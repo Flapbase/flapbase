@@ -1,12 +1,16 @@
-# Flapbase — Open-Source Declarative Foundation for Business Apps & Public Sites
+# Flapbase — Open-Source Business Application Platform for AI Agents and Developers
 
-**Build, operate, and own full-stack business apps and public sites from a single declarative repository — with AI agents (MCP) or by hand, and zero lock-in.**
+**Build, run, and continuously improve business applications with shared data models, deterministic business rules, workflows, and custom TypeScript extensions — with AI agents (MCP) or by hand, and zero lock-in.**
+
+Flapbase is an executable **World Filter** runtime and general-purpose reference implementation of the [Open Business Protocol (OBP)](https://openbusinessprotocol.org/). OBP describes businesses using four universal elements (Being, Resource, Flow, and Context). The World Filter projects those elements into domain-specific vocabularies that Flapbase can execute.
+
+The [standard Blueprint catalog](docs/concepts/obp-and-world-filter.md#3-layer-standard-blueprint-catalog-40-reusable-concepts) covers Layer 1 (17 core concepts), Layer 2 (15 cross-industry concepts), and Layer 3 (8 industry Blueprints). Each Layer 2 Blueprint references a bundle of 12 composable artifacts (Schema, Relation, State, Action, Invariant, Policy, Workflow, Permission, Surface, Projection, Metric, and Test).
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![MCP Ready](https://img.shields.io/badge/MCP-Ready-10b981.svg)](#try-in-60-seconds-mcp)
 [![Flapbase Cloud](https://img.shields.io/badge/Cloud-Free%20Deploy-6366f1.svg)](https://app.flapbase.com)
 
-[日本語](#日本語) · [Try in 60s (MCP)](#try-in-60-seconds-mcp) · [Workspace Architecture](#workspace-architecture) · [Marketplace Registry](#marketplace-registry-comflapbase) · [Live Business Blueprints](#live-business-blueprints) · [Self-Host & Zero Lock-in](#self-host--zero-lock-in)
+[日本語](#日本語) · [Try in 60s (MCP)](#try-in-60-seconds-mcp) · [Workspace Architecture](#workspace-architecture) · [Marketplace Registry](#marketplace-registry-comflapbase) · [Live Business Blueprints](#live-business-blueprints) · [Implementation Status](#capability-implementation-status) · [Documentation](#documentation-for-ai-agents-and-developers) · [Self-Host & Zero Lock-in](#self-host--zero-lock-in)
 
 ![Flapbase 60-Second Business Launch Demo](docs/assets/flapbase-demo-en.gif)
 
@@ -47,7 +51,7 @@ npx @flapbase/cli init ./my-app
 
 ## Try in 60 Seconds (MCP)
 
-Connect your AI agent directly over MCP and launch a working business app to Flapbase Cloud for free, or run everything locally with zero external dependencies.
+Connect your AI agent over MCP to prepare a business app for review in Flapbase Cloud. For a local setup, see [Self-Host & Zero Lock-in](#self-host--zero-lock-in).
 
 | Endpoint Role | URL | Auth |
 | :--- | :--- | :--- |
@@ -91,7 +95,11 @@ Build a paid online consultation & booking app with CRM and publish to Flapbase 
 
 ## Workspace Architecture
 
-A Flapbase project starts from a barebone starter and keeps **declarative definitions** strictly separated from **optional custom code** and **public site vs. authenticated app boundaries**:
+A Flapbase workspace keeps shared FlapVDB data models, business rules, deterministic Actions and Workflows, and role-based UI definitions under `flapbase/`. Fixed TypeScript extension points under `src/` support custom routes, modules, and connectors.
+
+Internal operations use role-based access. Authenticated customer and partner portals are scoped to their own records and active entitlements. Public pages use published projections. Data crosses these boundaries through Actions and explicit Projections. [Architecture](docs/architecture.md)
+
+The CLI starter organizes the workspace as follows.
 
 ```text
 my-app/
@@ -145,16 +153,14 @@ flap build --target all
 
 ## Live Business Blueprints
 
-Flapbase ships vertically integrated Business Blueprints covering the core 80% of digital businesses (Public Site, Commerce, Booking, Courses, Community, CRM, Support) on a shared customer & billing kernel.
+Follow the source walkthroughs for three business examples and the public intake starter. Each walkthrough includes local verification or preview steps.
 
-| Pattern | What's Included | Live Demo | 1-Click Remix |
-| :--- | :--- | :--- | :--- |
-| **Paid Courses & Member AI** (`member-ai-course`) | Sales LP, checkout, lesson unlock, AI tutor grounded in course materials | [Open Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=member-resources) |
-| **Booking & Scheduling** (`booking-service`) | Slot availability, double-booking exclusion, reminders, CRM intake | [Open Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=case-registry) |
-| **Digital Product Sales** (`digital-product-sales`) | Checkout, instant entitlement & file delivery, customer portal | [Open Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=member-resources) |
-| **Physical Inventory & Orders** | Multi-item allocation, shipment retry, cancellation restock | [Open Demo](https://app.flapbase.com) | [Open Cloud](https://app.flapbase.com) |
-| **CRM & Case / Intake Portal** (`customer-sales`) | Public intake form, case pipeline, quotes, deliverables, client portal | [Open Demo](https://app.flapbase.com) | [Remix Template](https://app.flapbase.com/new?template=case-registry-with-portal) |
-| **Community & Support** (`customer-support`) | Member threads, official replies, moderation, CRM linkage | [Open Demo](https://app.flapbase.com) | [Open Cloud](https://app.flapbase.com) |
+| Example | Domain Coverage | Source & Walkthrough |
+| :--- | :--- | :--- |
+| **Construction & Site Operations** (`construction-management`) | Multi-party projects, quotes, schedules, subcontractors, costs, ERP connector | [examples/construction-management/overview.md](examples/construction-management/overview.md) |
+| **Purchase & Approval Management** (`purchase-approval`) | Org hierarchy, conditional ¥300k approval gate, audit trail, process metrics | [examples/purchase-approval/overview.md](examples/purchase-approval/overview.md) |
+| **Membership & School Operations** (`membership-service`) | Public portal, member bookings, instructor scheduler, entitlements | [examples/membership-service/overview.md](examples/membership-service/overview.md) |
+| **Cloud Starter (Public Intake)** (`cloud-starter`) | Public landing/intake page + static build | [examples/cloud-starter/README.md](examples/cloud-starter/README.md) |
 
 <details>
 <summary>All 11 registered workflow keys & local CLI inspection (Node.js 22+)</summary>
@@ -170,20 +176,42 @@ See [All 11 workflows and MCP commands](packages/business-workflows/README.md).
 
 </details>
 
-## Why Flapbase (vs. UI-Only AI Builders)
+## Capability Implementation Status
 
-| Capability | UI-Only AI Builders | Flapbase (OSS + Cloud) |
+| Capability | Status | Verification Command / Reference |
 | :--- | :--- | :--- |
-| **Public Site & App Boundary** | Single entangled SPA bundle | Strict `src/pages/` (SSG/SSR, public) vs. `src/app/` (RBAC app shell) |
-| **Checkout, Booking & RLS** | DIY wiring or fragile boilerplate | Pre-built deterministic core (exclusion locks, billing, RLS) |
-| **Extensible Data Model** | Ad-hoc schema drift | **FlapVDB** (type-safe extensible attributes without core drift) |
-| **External Integrations** | Raw API calls in UI/handlers | Publisher-isolated `src/connectors/<publisher>/` + idempotent Outbox |
-| **Compliance & Pre-publish QA** | Manual | Region-aware legal slots (`legal-jp` / `legal-eu`) + [`site-check`](docs/site-check.md) |
-| **Ownership & Portability** | Platform lock-in | **Apache-2.0** definitions, portable Workers / Node / Static Site builds |
+| Declarative Workspace SSOT (`flapbase/`) | **Stable** | `npx @flapbase/cli init ./my-app` · [architecture.md](docs/architecture.md) |
+| FlapVDB Typed Extensible Data Model | **Stable** | `pnpm test` · [packages/vdb/](packages/vdb/) |
+| Business Workflows & Blueprints (11 core patterns) | **Stable** | `npx @flapbase/cli business list` · [packages/business-workflows/](packages/business-workflows/README.md) |
+| Pre-Publish Site & LLMO Check (`@flapbase/site-check`) | **Stable** | `npx @flapbase/cli check ./examples/travel-broken --lang en` · [site-check.md](docs/site-check.md) |
+| Self-Host PostgreSQL + Auth + MCP Runtime | **Stable** | [packages/self-host/README.md](packages/self-host/README.md) |
+| Change Impact Analysis & Dependency Graph (`inspect`, `dependencies`, `impact`, `simulate`) | **Beta** | [operations/change-impact-analysis.md](docs/operations/change-impact-analysis.md) |
+| Executable Business Scenario Runner (`scenario test`, `validate`) | **Beta** | [operations/business-scenarios.md](docs/operations/business-scenarios.md) |
+| Process Metrics & Bottleneck Detection (`metrics`) | **Beta** | [operations/process-metrics.md](docs/operations/process-metrics.md) |
+| Company Overlay Cloning & Upstream Diff (`clone`, `overlay`) | **Beta** | [operations/company-overlays.md](docs/operations/company-overlays.md) |
+| Automated Zero-Downtime Data Migration Generator (`migrate`, `rollback`) | **Planned** | [migration/incremental-adoption.md](docs/migration/incremental-adoption.md) |
+
+## Documentation for AI Agents and Developers
+
+[Platform overview](docs/overview.md) · [Architecture](docs/architecture.md)
+
+- [concepts/obp-and-world-filter.md](docs/concepts/obp-and-world-filter.md) — Open Business Protocol (OBP) 4 elements, World Filter & 3-Layer Blueprint Catalog
+- [concepts/business-model-graph.md](docs/concepts/business-model-graph.md) — 10 universal business domain primitives
+- [application-development/standard-ui-patterns.md](docs/application-development/standard-ui-patterns.md) — 14 standardized business UI patterns
+- [data-modeling/flapvdb-modeling.md](docs/data-modeling/flapvdb-modeling.md) — FlapVDB modeling & multi-surface projection
+- [workflows/actions-and-workflows.md](docs/workflows/actions-and-workflows.md) — Deterministic Actions, RBAC & Workflows
+- [extensions/custom-code-and-connectors.md](docs/extensions/custom-code-and-connectors.md) — Custom TypeScript & existing-system connectors
+- [operations/change-impact-analysis.md](docs/operations/change-impact-analysis.md) — Pre-change impact & dependency analysis
+- [operations/business-scenarios.md](docs/operations/business-scenarios.md) — Executable YAML/JSON business scenarios
+- [operations/process-metrics.md](docs/operations/process-metrics.md) — Operational KPIs & bottleneck detection
+- [operations/company-overlays.md](docs/operations/company-overlays.md) — Multi-company overlays & upstream diff
+- [migration/incremental-adoption.md](docs/migration/incremental-adoption.md) — 4-stage coexistence with existing systems
+- [reference/cli-and-mcp.md](docs/reference/cli-and-mcp.md) — CLI & Local MCP tool reference
+- [recipes/partner-demo-7min.md](docs/recipes/partner-demo-7min.md) — 7-minute partner demo walkthrough
 
 ## Self-Host & Zero Lock-in
 
-Everything you build on Flapbase is backed by portable `flapbase/` definitions and open TypeScript contracts. Adopt one building block or the full stack with zero rewrites.
+Flapbase uses portable `flapbase/` definitions and open TypeScript contracts. Adopt individual building blocks incrementally or start with a full workspace. [Incremental adoption guide](docs/migration/incremental-adoption.md)
 
 | Entry Point | Best For | Upgrade Path |
 | :--- | :--- | :--- |
@@ -226,7 +254,11 @@ Apache-2.0. [License](LICENSE) · [Notices](NOTICE)
 
 ### Flapbase とは
 
-Flapbase は、**宣言的な定義（`flapbase/`）から業務アプリと公開サイトを構築・運用できるオープンソース基盤（Apache-2.0）** です。AI エージェント（MCP）連携にも手動開発にも対応し、Cloud でも自分の環境（Cloudflare Workers / Node.js / PostgreSQL / 静的サイト）でもロックインなく運用できます。
+AIとともに、事業のシステムをつくり、育てる。Flapbaseは、社内業務システムから顧客向けサービスまで、構築・運用・改善を一貫して行えるオープンソースのビジネスアプリケーション基盤（Apache-2.0）です。
+
+Flapbase は [Open Business Protocol（OBP）](https://openbusinessprotocol.org/) の World Filter 実行環境であり、汎用参照実装です。Being・Resource・Flow・Context で表した業務を、業務領域ごとの用語でモデル化して実行できます。標準 Blueprint は Layer 1（基本概念）、Layer 2（業種横断の概念）、Layer 3（業種別 Blueprint）で構成され、Layer 2 の各 Blueprint はスキーマやアクション、権限、テストなど 12 の構成要素を束ねます。[OBP と World Filter の解説](docs/concepts/obp-and-world-filter.md)
+
+[業務サンプル](#live-business-blueprints) · [実装状況](#capability-implementation-status) · [AI エージェント・開発者向けドキュメント](#documentation-for-ai-agents-and-developers)
 
 ### ディレクトリ構成と設計の特徴
 
