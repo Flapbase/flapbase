@@ -1,6 +1,6 @@
 {
   "name": "@flapbase/cli",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Open-source CLI for Flapbase declarative workspaces, marketplace registry, and pre-publish site checks",
   "type": "module",
   "bin": {
