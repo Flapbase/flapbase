@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 const BIN = resolve(import.meta.dirname, '../bin/flap.js')
 
@@ -63,4 +65,71 @@ test('P0-5: Public OSS CLI implements overview, observer, briefing, and growth w
   const growth = runCli(['growth', '--months', '6', '--json'])
   assert.equal(growth.baseline.months, 6)
   assert.ok(growth.baseline.finalMrr > 0)
+})
+
+test('Stateful governance-state.json persistence across observer --workspace and briefing runs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flap-oss-gov-'))
+  try {
+    mkdirSync(join(dir, 'flapbase/metrics'), { recursive: true })
+    writeFileSync(
+      join(dir, 'flapbase/governance.json'),
+      JSON.stringify(
+        {
+          version: 1,
+          projects: [{ id: 'demo-app', name: 'Demo App', primaryGoal: 'Activation' }],
+          budget: { monthly: 10000, currency: 'JPY', reserveCriticalAuditRatio: 0.1, allocation: { 'demo-app': 1 } },
+          observers: [
+            {
+              id: 'obs-signup-count',
+              projectId: 'demo-app',
+              observerType: 'Performance',
+              cooldownHours: 1,
+              triggers: [{ type: 'count', event: 'signup.completed', every: 10 }],
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    )
+    writeFileSync(
+      join(dir, 'flapbase/metrics/snapshots.json'),
+      JSON.stringify(
+        {
+          updatedAt: '2026-12-10T00:00:00.000Z',
+          projects: {
+            'demo-app': { counts: { 'signup.completed': 15 } },
+          },
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    )
+
+    // Day 1: fires and persists governance-state.json
+    const day1 = runCli(['observer', '--workspace', '--dir', dir, '--now', '2026-12-10T01:00:00.000Z', '--json'])
+    assert.equal(day1.evaluatedCount, 1)
+    assert.equal(day1.triggeredCount, 1)
+    assert.ok(day1.persistedTo.endsWith('flapbase/.local/governance-state.json'))
+
+    // Day 2: same count (15) does not re-fire because persisted checkpoint is 15
+    const day2 = runCli(['observer', '--workspace', '--dir', dir, '--now', '2026-12-11T01:00:00.000Z', '--json'])
+    assert.equal(day2.evaluatedCount, 1)
+    assert.equal(day2.triggeredCount, 0)
+
+    // Briefing reads persisted signal from governance-state.json
+    const brief = runCli(['briefing', '--dir', dir, '--now', '2026-12-11T02:00:00.000Z', '--json'])
+    assert.equal(brief.briefing.projects[0].id, 'demo-app')
+    assert.ok(brief.briefing.issues.length >= 1)
+    assert.equal(brief.briefing.issues[0].observerId, 'obs-signup-count')
+
+    // Overview reflects persisted state
+    const overview = runCli(['overview', '--dir', dir, '--json'])
+    assert.equal(overview.portfolio.configuredObserversCount, 1)
+    assert.equal(overview.portfolio.hasPersistedState, true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
