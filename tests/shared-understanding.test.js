@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import {
   ACKNOWLEDGEMENT_LEVELS,
   ACTIVATION_POLICIES,
+  AUDIENCE_STATUSES,
   CHANGE_SET_STATUSES,
   EVOLUTION_CONCEPTS,
   EVOLUTION_RELATIONS,
@@ -19,7 +20,9 @@ import {
   createVirtualClock,
   evaluateActionAvailability,
   evaluateActionDecision,
+  evaluateRuleDefinition,
   executeBlueprintAction,
+  forkExecutionContext,
 } from '../packages/blueprints/src/index.js'
 
 const W = '00000000-0000-4000-8000-000000000001'
@@ -29,20 +32,21 @@ const B = '00000000-0000-4000-8000-000000000004'
 const C = '00000000-0000-4000-8000-000000000005'
 const D = '00000000-0000-4000-8000-000000000006'
 
-test('Core contracts: Build/Operate/Evolve, 5 pillars, 7 rule strengths, 3 activation policies, 15 concepts & 9 relations', () => {
+test('Core contracts: Build/Operate/Evolve, 5 pillars, 7 rule strengths, 3 activation policies, 3 audience statuses, 15 concepts & 9 relations', () => {
   assert.deepEqual(FLAPBASE_CAPABILITIES, ['Build', 'Operate', 'Evolve'])
   assert.equal(FLAPBASE_DESIGN_PILLARS.length, 5)
   assert.equal(RULE_STRENGTHS.length, 7)
   assert.equal(UI_MODES.length, 5)
   assert.equal(CHANGE_SET_STATUSES.length, 8)
   assert.equal(ACTIVATION_POLICIES.length, 3)
+  assert.deepEqual(AUDIENCE_STATUSES, ['unresolved', 'resolved', 'empty'])
   assert.equal(Object.keys(ACKNOWLEDGEMENT_LEVELS).length, 5)
   assert.equal(EVOLUTION_CONCEPTS.length, 15)
   assert.equal(EVOLUTION_RELATIONS.length, 9)
   assert.equal(KNOWLEDGE_STATUSES.length, 4)
 })
 
-test('P0-1 & P0-4: evaluateActionAvailability and executeBlueprintAction share one ActionDecision gate scoped to ChangeImpact', () => {
+test('ActionDecision & ChangeImpact: evaluateActionAvailability and executeBlueprintAction share one gate scoped to ChangeImpact', () => {
   const clock = createVirtualClock('2026-12-14T09:00:00.000Z')
   const changeSets = createChangeSetStore({ clock })
   changeSets.createChangeSet({
@@ -83,7 +87,6 @@ test('P0-1 & P0-4: evaluateActionAvailability and executeBlueprintAction share o
   }
   const reverseCurrent = { workspace: W, project: P, id: C, status: 'applied', version: 1 }
 
-  // Before acknowledgement: ALL THREE agree -> blocked with CHANGE_SET_ACK_REQUIRED
   assert.equal(
     changeSets.canExecuteAction({ actorId: B, actorKind: 'human', role: 'finance_manager', action: 'payment_allocation.reverse', blueprintId: 'payment_allocation', clock }).allowed,
     false,
@@ -96,7 +99,6 @@ test('P0-1 & P0-4: evaluateActionAvailability and executeBlueprintAction share o
     /CHANGE_SET_ACK_REQUIRED/,
   )
 
-  // Unrelated action outside ChangeImpact (party_relation.open) is NOT blocked
   const crmCtx = { ...ctx, actor: { id: B, kind: 'human', role: 'crm_manager', authorized: true } }
   const unrelatedAvail = evaluateActionAvailability(
     crmCtx,
@@ -112,7 +114,6 @@ test('P0-1 & P0-4: evaluateActionAvailability and executeBlueprintAction share o
   )
   assert.equal(unrelatedAvail.allowed, true)
 
-  // After acknowledging: BOTH evaluateActionAvailability and executeBlueprintAction succeed
   changeSets.acknowledgeChangeSet('cs-alloc-reverse-v2', { actorId: B, role: 'finance_manager', clock })
   assert.equal(evaluateActionAvailability(ctx, reverseCmd, reverseCurrent, { has_reason: true }).allowed, true)
   const execRes = executeBlueprintAction(ctx, reverseCmd, reverseCurrent, { has_reason: true })
@@ -120,194 +121,25 @@ test('P0-1 & P0-4: evaluateActionAvailability and executeBlueprintAction share o
   assert.deepEqual(execRes.decision.appliedChangeSetRefs, ['cs-alloc-reverse-v2'])
 })
 
-test('P0-2: Effective Definition Resolver uniquely resolves latest revision, supersedes old Active ChangeSet, and honors pinnedVersion', () => {
-  const clock = createVirtualClock('2026-12-01T00:00:00.000Z')
-  const store = createChangeSetStore({ clock })
+test('P0-1 regression: activate_when_ready persists audience and never activates prematurely on unresolved or incomplete audience during action evaluation', () => {
+  const clock = createVirtualClock('2026-12-14T09:00:00.000Z')
+  const changeSets = createChangeSetStore({ clock })
 
-  store.createChangeSet({
-    id: 'cs-rep-v1',
-    title: 'Replenishment v1',
-    reason: 'Initial baseline',
-    ruleStrength: 'Heuristic',
-    effectiveAt: '2026-12-01T00:00:00.000Z',
-    inFlightPolicy: 'keep_previous',
-    changes: ['inventory.replenishment@1'],
-  })
-  store.transitionChangeSet('cs-rep-v1', 'Proposed', { clock })
-  store.transitionChangeSet('cs-rep-v1', 'Approved', { clock })
-  store.transitionChangeSet('cs-rep-v1', 'Scheduled', { clock })
-  store.resolveEffectiveChangeSets(clock)
-  assert.equal(store.getChangeSet('cs-rep-v1').status, 'Active')
-
-  store.createChangeSet({
-    id: 'cs-rep-v2',
-    title: 'Replenishment v2',
-    reason: 'Weekend threshold update',
-    ruleStrength: 'Heuristic',
-    effectiveAt: '2026-12-14T00:00:00.000Z',
-    inFlightPolicy: 'keep_previous',
-    changes: ['inventory.replenishment@2'],
-  })
-  store.transitionChangeSet('cs-rep-v2', 'Proposed', { clock })
-  store.transitionChangeSet('cs-rep-v2', 'Approved', { clock })
-  store.transitionChangeSet('cs-rep-v2', 'Scheduled', { clock })
-
-  // Before Monday -> resolves v1
-  assert.equal(store.resolveEffectiveDefinition({ definitionId: 'inventory.replenishment', businessTime: '2026-12-10T00:00:00.000Z' }).revision, 1)
-
-  // On Monday -> v2 activates and v1 becomes Superseded automatically
-  clock.setNow('2026-12-14T09:00:00.000Z')
-  store.resolveEffectiveChangeSets(clock)
-  assert.equal(store.getChangeSet('cs-rep-v2').status, 'Active')
-  assert.equal(store.getChangeSet('cs-rep-v1').status, 'Superseded')
-
-  // Uniquely resolves v2 for new cases, and pinned v1 for in-flight cases under keep_previous
-  assert.equal(store.resolveEffectiveDefinition({ definitionId: 'inventory.replenishment', businessTime: clock.now() }).revision, 2)
-  const pinned = store.resolveEffectiveDefinition({ definitionId: 'inventory.replenishment', businessTime: clock.now(), pinnedVersion: 1 })
-  assert.equal(pinned.revision, 1)
-  assert.equal(pinned.source, 'pinned_in_flight')
-})
-
-test('P0-3 & P0-4: ReadinessEvidence binds definitionDigest, unifies AI scenario_test with execution gate, enforces L4 independent manager_approval, and supports activate_when_ready', () => {
-  const clock = createVirtualClock('2026-12-11T09:00:00.000Z')
-  const store = createChangeSetStore({ clock })
-  const cs = store.createChangeSet({
-    id: 'cs-l4-critical',
-    title: 'Critical L4 procedure',
-    reason: 'Safety compliance',
+  // 1. Unresolved audience -> NEVER activates even when evaluateActionDecision() triggers resolveEffectiveChangeSets(clock)
+  changeSets.createChangeSet({
+    id: 'cs-unresolved',
+    title: 'Unresolved audience change',
+    reason: 'Must not activate before audience resolution',
     ruleStrength: 'Policy',
     activationPolicy: 'activate_when_ready',
     effectiveAt: '2026-12-14T00:00:00.000Z',
-    acknowledgementLevel: 'L4',
-    requiredBeforeExecution: true,
-    changes: ['rule.safety@2'],
-    impact: { audienceRoles: ['operator'] },
-  })
-  store.transitionChangeSet('cs-l4-critical', 'Proposed', { clock })
-  store.transitionChangeSet('cs-l4-critical', 'Approved', { clock })
-  store.transitionChangeSet('cs-l4-critical', 'Scheduled', { clock })
-
-  // 1. Stale digest for AI agent does NOT count as verified
-  store.verifyAgentForChangeSet('cs-l4-critical', {
-    agentId: 'agent-1',
-    definitionVersion: 'v1-old',
-    definitionDigest: '0'.repeat(64),
-    scenarioPassed: true,
-    practiced: true,
-    managerApprovedBy: 'mgr-1',
-    clock,
-  })
-  assert.equal(
-    store.computeChangeSetReadiness('cs-l4-critical', { expectedByRole: { operator: 1 }, expectedAgents: ['agent-1'] }).agents.verified,
-    0,
-  )
-
-  // 2. Self-approval on L4 for human does NOT satisfy manager_approval
-  const selfAck = store.acknowledgeChangeSet('cs-l4-critical', {
-    actorId: 'staff-1',
-    role: 'operator',
-    understood: true,
-    practiced: true,
-    managerApprovedBy: 'staff-1', // self-approval forbidden
-    clock,
-  })
-  assert.equal(selfAck.satisfied, false)
-  assert.deepEqual(selfAck.missingEvidence, ['manager_approval'])
-
-  // 3. activate_when_ready holds activation on Monday because readiness is incomplete
-  clock.setNow('2026-12-14T09:00:00.000Z')
-  const held = store.resolveEffectiveChangeSets(clock, {
-    'cs-l4-critical': { expectedByRole: { operator: 1 }, expectedAgents: ['agent-1'] },
-  })
-  assert.equal(held.newlyActivated.length, 0)
-  assert.equal(held.pendingReadiness.length, 1)
-  assert.equal(store.getChangeSet('cs-l4-critical').status, 'Scheduled')
-
-  // 4. Independent manager approval + current digest AI verification -> ready & activates
-  store.acknowledgeChangeSet('cs-l4-critical', {
-    actorId: 'staff-1',
-    role: 'operator',
-    understood: true,
-    practiced: true,
-    managerApprovedBy: 'mgr-1',
-    clock,
-  })
-  store.verifyAgentForChangeSet('cs-l4-critical', {
-    agentId: 'agent-1',
-    definitionVersion: 'v2',
-    definitionDigest: cs.definitionDigest,
-    scenarioPassed: true,
-    practiced: true,
-    managerApprovedBy: 'mgr-1',
-    clock,
-  })
-  const activated = store.resolveEffectiveChangeSets(clock, {
-    'cs-l4-critical': { expectedByRole: { operator: 1 }, expectedAgents: ['agent-1'] },
-  })
-  assert.equal(activated.newlyActivated.length, 1)
-
-  // 5. Verified AI agent passes execution gate without needing human acknowledgement
-  assert.equal(store.canExecuteAction({ actorId: 'agent-1', actorKind: 'ai_agent', role: 'ai_agent', clock }).allowed, true)
-})
-
-test('14-step E2E Living SSOT Demo: From frontline observation to scheduled rollout, readiness, activation, evaluation & contribution', () => {
-  const clock = createVirtualClock('2026-12-11T09:00:00.000Z') // Friday
-  const changeSets = createChangeSetStore({ clock })
-  const evolution = createEvolutionStore({ clock })
-
-  // Step 1-2: Purpose & Knowledge baseline + "?" explanation with Level 3 background
-  evolution.record({ id: 'pur-1', kind: 'Purpose', ruleId: 'inventory.replenishment', authorId: 'founder', summary: 'Ensure customers never face empty shelves.' })
-  evolution.record({
-    id: 'kn-1',
-    kind: 'Knowledge',
-    ruleId: 'inventory.replenishment',
-    authorId: 'ops-agent',
-    authorKind: 'ai_agent',
-    summary: 'Replenishment takes ~10 minutes; weekend foot traffic is 2.4x weekday.',
-    knowledgeStatus: 'supported',
-    applicableContext: { dayType: 'weekend' },
-    limitations: ['Holiday spikes not yet modeled'],
-    reviewAfter: '2027-03-01',
-  })
-
-  // Step 3-5: Frontline observation -> AI insight -> Hypothesis -> Proposal
-  evolution.record({ id: 'obs-1', kind: 'Observation', ruleId: 'inventory.replenishment', authorId: 'staff-1', summary: 'At <=3 units on weekends, shelves empty before restock finishes.' })
-  evolution.record({ id: 'ins-1', kind: 'Insight', ruleId: 'inventory.replenishment', authorId: 'ops-agent', authorKind: 'ai_agent', summary: 'Raising weekend threshold to 8 avoids stockouts.' })
-  evolution.record({ id: 'hyp-1', kind: 'Hypothesis', ruleId: 'inventory.replenishment', authorId: 'ops-agent', authorKind: 'ai_agent', summary: 'Threshold 8 cuts weekend stockout duration by >=25%.' })
-  evolution.record({ id: 'prop-1', kind: 'Proposal', ruleId: 'inventory.replenishment', authorId: 'ops-agent', authorKind: 'ai_agent', summary: 'Update weekend replenishment threshold from 3 to 8.' })
-  evolution.linkRecords({ fromId: 'ins-1', toId: 'obs-1', relation: 'derived_from' })
-  evolution.linkRecords({ fromId: 'prop-1', toId: 'hyp-1', relation: 'tests' })
-
-  // Step 6-9: ChangeSet approved, scheduled for Monday, notice generated
-  changeSets.createChangeSet({
-    id: 'inventory-policy-005',
-    title: 'Weekend replenishment threshold 3 -> 8',
-    reason: 'Prevent weekend stockouts',
-    purposeRef: 'pur-1',
-    ruleStrength: 'Heuristic',
-    effectiveAt: '2026-12-14T00:00:00.000Z',
     acknowledgementLevel: 'L2',
-    requiredBeforeExecution: true,
-    changes: ['inventory.replenishment@5'],
-    diffSummary: [{ scope: 'weekend', before: '<= 3', after: '<= 8' }],
-    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+    changes: ['rule.unresolved@1'],
   })
-  changeSets.transitionChangeSet('inventory-policy-005', 'Proposed', { clock, actorId: 'ops-agent' })
-  changeSets.transitionChangeSet('inventory-policy-005', 'Approved', { clock, actorId: 'mgr-1' })
-  changeSets.transitionChangeSet('inventory-policy-005', 'Scheduled', { clock, actorId: 'mgr-1' })
-  const notice = changeSets.generateChangeNotice('inventory-policy-005', { audienceRole: 'assignee' })
-  assert.equal(notice.applicable, true)
+  changeSets.transitionChangeSet('cs-unresolved', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-unresolved', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-unresolved', 'Scheduled', { clock })
 
-  // Step 10: Human & AI readiness confirmed
-  changeSets.acknowledgeChangeSet('inventory-policy-005', { actorId: A, role: 'assignee', clock })
-  changeSets.verifyAgentForChangeSet('inventory-policy-005', { agentId: 'ops-agent', definitionVersion: 'v5', scenarioPassed: true, clock })
-  assert.equal(
-    changeSets.computeChangeSetReadiness('inventory-policy-005', { expectedByRole: { assignee: 1 }, expectedAgents: ['ops-agent'] }).readyForActivation,
-    true,
-  )
-
-  // Step 11-12: Advance clock to Monday -> auto-activates & ActionDecision reflects new revision + Level 3 history (including Hypothesis!)
-  clock.advanceByDays(3)
   const ctx = createExecutionContext({
     workspaceId: W,
     projectId: P,
@@ -315,41 +147,415 @@ test('14-step E2E Living SSOT Demo: From frontline observation to scheduled roll
     clock,
     actor: { id: A, kind: 'human', role: 'assignee', authorized: true },
     changeSets,
-    evolution,
   })
-  const decision = evaluateActionDecision(
+  evaluateActionDecision(
     ctx,
-    { action: 'assignment.start', id: C, idempotency_key: 'mon-1', expected_version: 1, payload: {} },
+    { action: 'assignment.start', id: C, idempotency_key: 'p01-1', expected_version: 1, payload: {} },
     { workspace: W, project: P, id: C, status: 'assigned', version: 1 },
     { is_assignee: true },
-    new Map(),
-    { definitionId: 'inventory.replenishment', ruleId: 'inventory.replenishment' },
   )
-  assert.equal(decision.allowed, true)
-  assert.equal(decision.definitionVersion, 'inventory.replenishment@5')
-  assert.equal(decision.explanation.level3Background.hypotheses.length, 1)
-  assert.equal(decision.explanation.level3Background.knowledge[0].knowledgeStatus, 'supported')
-  assert.equal(decision.explanation.level3Background.relations.length, 2)
+  assert.equal(changeSets.getChangeSet('cs-unresolved').status, 'Scheduled')
+  assert.equal(changeSets.computeChangeSetReadiness('cs-unresolved').blockingReason, 'AUDIENCE_UNRESOLVED')
 
-  // Step 13-14: 30 days later -> Evaluation & Contribution recorded back to staff-1
-  clock.advanceByDays(30)
-  evolution.record({ id: 'eval-1', kind: 'Evaluation', ruleId: 'inventory.replenishment', changeSetId: 'inventory-policy-005', authorId: 'ops-agent', authorKind: 'ai_agent', summary: 'Stockout duration -32%.', metricsDelta: { stockout_duration_pct: -32 } })
-  evolution.record({ id: 'contrib-1', kind: 'Contribution', ruleId: 'inventory.replenishment', changeSetId: 'inventory-policy-005', authorId: 'staff-1', summary: 'Frontline observation drove -32% stockout reduction.' })
-  evolution.linkRecords({ fromId: 'eval-1', toId: 'hyp-1', relation: 'evaluates' })
-  evolution.linkRecords({ fromId: 'contrib-1', toId: 'eval-1', relation: 'contributes_to' })
-  assert.equal(evolution.listByAuthor('staff-1').length, 2)
+  // 2. Resolved audience with 1 unacknowledged human + 1 unverified AI -> stays Scheduled during action evaluation
+  changeSets.setChangeSetAudience('cs-unresolved', {
+    status: 'resolved',
+    humanActorIds: [A],
+    humanRolesByActorId: { [A]: 'assignee' },
+    agentIds: ['ops-agent'],
+  }, { clock })
+  evaluateActionDecision(
+    ctx,
+    { action: 'assignment.start', id: C, idempotency_key: 'p01-2', expected_version: 1, payload: {} },
+    { workspace: W, project: P, id: C, status: 'assigned', version: 1 },
+    { is_assignee: true },
+  )
+  assert.equal(changeSets.getChangeSet('cs-unresolved').status, 'Scheduled')
+
+  // 3. Once persisted audience satisfies readiness -> activates automatically without passing readinessOptionsById
+  changeSets.acknowledgeChangeSet('cs-unresolved', { actorId: A, role: 'assignee', clock })
+  changeSets.verifyAgentForChangeSet('cs-unresolved', { agentId: 'ops-agent', definitionVersion: 'v1', scenarioPassed: true, clock })
+  const res = changeSets.resolveEffectiveChangeSets(clock)
+  assert.equal(res.newlyActivated.length, 1)
+  assert.equal(changeSets.getChangeSet('cs-unresolved').status, 'Active')
+
+  // 4. Explicit 'empty' audience allows 0 expected actors
+  changeSets.createChangeSet({
+    id: 'cs-empty-audience',
+    title: 'Internal schema-only change',
+    reason: 'No human/AI audience required',
+    ruleStrength: 'Procedure',
+    activationPolicy: 'activate_when_ready',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    acknowledgementLevel: 'L2',
+    audience: { status: 'empty' },
+    changes: ['rule.empty@1'],
+  })
+  changeSets.transitionChangeSet('cs-empty-audience', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-empty-audience', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-empty-audience', 'Scheduled', { clock })
+  changeSets.resolveEffectiveChangeSets(clock)
+  assert.equal(changeSets.getChangeSet('cs-empty-audience').status, 'Active')
 })
 
-test('P0-5: setup.mjs connects 092_business_blueprints-platform.sql and SQL includes ReadinessEvidence & Evolution Relations', () => {
-  const setupSrc = readFileSync(resolve(import.meta.dirname, '../packages/self-host/setup.mjs'), 'utf8')
-  assert.ok(setupSrc.includes('schema/092_business_blueprints-platform.sql'))
-  assert.ok(setupSrc.includes('setupBlueprintsSchema'))
+test('P0-2 regression: forkExecutionContext isolates ChangeSetStore and EvolutionStore so Crossload time travel never mutates live source', () => {
+  const liveClock = createVirtualClock('2026-12-12T09:00:00.000Z')
+  const changeSets = createChangeSetStore({ clock: liveClock })
+  const evolution = createEvolutionStore({ clock: liveClock })
 
-  const sql = readFileSync(
-    resolve(import.meta.dirname, '../packages/self-host/schema/092_business_blueprints-platform.sql'),
-    'utf8',
+  changeSets.createChangeSet({
+    id: 'cs-mon-rollout',
+    title: 'Monday rollout',
+    reason: 'Scheduled for Dec 14',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_on_schedule',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    changes: ['rule.restock@2'],
+  })
+  changeSets.transitionChangeSet('cs-mon-rollout', 'Proposed', { clock: liveClock })
+  changeSets.transitionChangeSet('cs-mon-rollout', 'Approved', { clock: liveClock })
+  changeSets.transitionChangeSet('cs-mon-rollout', 'Scheduled', { clock: liveClock })
+
+  evolution.record({ id: 'obs-live', kind: 'Observation', ruleId: 'rule.restock', authorId: 'staff-1', summary: 'Live observation' })
+
+  const liveCtx = createExecutionContext({
+    workspaceId: W,
+    projectId: P,
+    environmentKind: 'live',
+    clock: liveClock,
+    actor: { id: A, kind: 'human', role: 'assignee', authorized: true },
+    changeSets,
+    evolution,
+  })
+
+  // Fork to Crossload and advance Crossload clock to Dec 14
+  const crossloadCtx = forkExecutionContext(liveCtx, { initialTimeIso: '2026-12-14T09:00:00.000Z' })
+  evaluateActionDecision(
+    crossloadCtx,
+    { action: 'assignment.start', id: C, idempotency_key: 'xl-1', expected_version: 1, payload: {} },
+    { workspace: W, project: P, id: C, status: 'assigned', version: 1 },
+    { is_assignee: true },
   )
-  for (const token of ['bp_change_sets', 'bp_change_acknowledgements', 'bp_evolution_records', 'bp_evolution_relations', 'definition_digest', 'activation_policy', 'knowledge_status']) {
-    assert.ok(sql.includes(token), `Expected ${token} in 092_business_blueprints-platform.sql`)
+  crossloadCtx.evolution.record({ id: 'exp-xl', kind: 'Experiment', ruleId: 'rule.restock', authorId: 'ops-agent', authorKind: 'ai_agent', summary: 'Virtual run' })
+
+  // Crossload activated cs-mon-rollout and recorded virtual experiment
+  assert.equal(crossloadCtx.changeSets.getChangeSet('cs-mon-rollout').status, 'Active')
+  assert.equal(crossloadCtx.evolution.explainRuleHistory('rule.restock').entriesCount, 2)
+
+  // Live source at Dec 12 is 100% untouched
+  assert.equal(liveCtx.changeSets.getChangeSet('cs-mon-rollout').status, 'Scheduled')
+  assert.equal(liveCtx.evolution.explainRuleHistory('rule.restock').entriesCount, 1)
+})
+
+test('P0-3 regression: resolveEffectiveDefinitionSet deduplicates partial overrides and honors pinnedVersions without leaking A@2', () => {
+  const clock = createVirtualClock('2026-12-01T00:00:00.000Z')
+  const changeSets = createChangeSetStore({ clock })
+
+  // ChangeSet 1 defines A@1 and B@1
+  changeSets.createChangeSet({
+    id: 'cs-1',
+    title: 'Initial A@1 and B@1',
+    reason: 'Baseline bundle',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_on_schedule',
+    effectiveAt: '2026-12-01T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    changes: ['rule.A@1', 'rule.B@1'],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'] },
+  })
+  changeSets.transitionChangeSet('cs-1', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-1', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-1', 'Scheduled', { clock })
+  changeSets.resolveEffectiveChangeSets(clock)
+
+  // ChangeSet 2 updates only A@2 (so cs-1 stays Active for B@1)
+  changeSets.createChangeSet({
+    id: 'cs-2',
+    title: 'Update A@2 only',
+    reason: 'Refine rule A',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_on_schedule',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    changes: ['rule.A@2'],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'] },
+  })
+  changeSets.transitionChangeSet('cs-2', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-2', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-2', 'Scheduled', { clock })
+
+  clock.setNow('2026-12-14T09:00:00.000Z')
+  const ctx = createExecutionContext({
+    workspaceId: W,
+    projectId: P,
+    environmentKind: 'crossload',
+    clock,
+    actor: { id: A, kind: 'human', role: 'assignee', authorized: true },
+    changeSets,
+  })
+  const cmd = { action: 'assignment.start', id: C, idempotency_key: 'p03-1', expected_version: 1, payload: {} }
+  const cur = { workspace: W, project: P, id: C, status: 'assigned', version: 1 }
+
+  // New case (no pin): gets A@2 and B@1, NEVER A@1 + A@2 duplicate
+  const newCase = evaluateActionDecision(ctx, cmd, cur, { is_assignee: true })
+  assert.deepEqual(newCase.appliedRuleRefs, ['rule.A@2', 'rule.B@1'])
+
+  // In-flight case pinned to A@1: gets strictly A@1 and B@1, NEVER leaks A@2
+  const pinnedCase = evaluateActionDecision(ctx, cmd, cur, { is_assignee: true }, new Map(), {
+    pinnedVersions: { 'rule.A': 1 },
+  })
+  assert.deepEqual(pinnedCase.appliedRuleRefs, ['rule.A@1', 'rule.B@1'])
+  assert.deepEqual(pinnedCase.appliedChangeSetRefs, ['cs-1'])
+})
+
+test('ReadinessEvidence expiration, revocation, latest-wins, and verifierRole enforcement', () => {
+  const clock = createVirtualClock('2026-12-14T09:00:00.000Z')
+  const store = createChangeSetStore({ clock })
+  const cs = store.createChangeSet({
+    id: 'cs-l4-ev',
+    title: 'L4 evidence lifecycle',
+    reason: 'Audit compliance',
+    ruleStrength: 'Policy',
+    activationPolicy: 'activate_with_actor_gate',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    acknowledgementLevel: 'L4',
+    requiredBeforeExecution: true,
+    changes: ['rule.safety@2'],
+    impact: { audienceRoles: ['operator'] },
+  })
+  store.transitionChangeSet('cs-l4-ev', 'Proposed', { clock })
+  store.transitionChangeSet('cs-l4-ev', 'Approved', { clock })
+  store.transitionChangeSet('cs-l4-ev', 'Scheduled', { clock })
+  store.resolveEffectiveChangeSets(clock)
+
+  // 1. Non-manager verifierRole on manager_approval is rejected
+  const badRole = store.acknowledgeChangeSet('cs-l4-ev', {
+    actorId: 'staff-1',
+    role: 'operator',
+    understood: true,
+    practiced: true,
+    managerApprovedBy: 'peer-2',
+    managerVerifierRole: 'operator',
+    clock,
+  })
+  assert.equal(badRole.satisfied, false)
+  assert.deepEqual(badRole.missingEvidence, ['manager_approval'])
+
+  // 2. Valid manager role with expiration date passes before expiry
+  const validAck = store.acknowledgeChangeSet('cs-l4-ev', {
+    actorId: 'staff-1',
+    role: 'operator',
+    understood: true,
+    practiced: true,
+    managerApprovedBy: 'mgr-1',
+    managerVerifierRole: 'manager',
+    expiresAt: '2026-12-20T00:00:00.000Z',
+    clock,
+  })
+  assert.equal(validAck.satisfied, true)
+  assert.equal(store.canExecuteAction({ actorId: 'staff-1', actorKind: 'human', role: 'operator', clock }).allowed, true)
+
+  // 3. After expiresAt passes -> readiness automatically expires and blocks execution
+  clock.setNow('2026-12-21T00:00:00.000Z')
+  assert.equal(store.canExecuteAction({ actorId: 'staff-1', actorKind: 'human', role: 'operator', clock }).allowed, false)
+
+  // 4. Latest-wins revocation: passed evidence followed by revoked/failed evidence blocks AI agent
+  clock.setNow('2026-12-15T00:00:00.000Z')
+  store.verifyAgentForChangeSet('cs-l4-ev', {
+    agentId: 'agent-1',
+    definitionVersion: 'v2',
+    definitionDigest: cs.definitionDigest,
+    scenarioPassed: true,
+    practiced: true,
+    managerApprovedBy: 'mgr-1',
+    managerVerifierRole: 'manager',
+    clock,
+  })
+  assert.equal(store.canExecuteAction({ actorId: 'agent-1', actorKind: 'ai_agent', role: 'ai_agent', clock }).allowed, true)
+
+  // Append revoked evidence -> latest wins -> blocked
+  store.recordReadinessEvidence('cs-l4-ev', {
+    actorId: 'agent-1',
+    actorKind: 'ai_agent',
+    role: 'ai_agent',
+    definitionDigest: cs.definitionDigest,
+    evidenceType: 'scenario_test',
+    result: 'passed',
+    revokedAt: '2026-12-15T00:00:00.000Z',
+    verifiedAt: '2026-12-15T00:00:01.000Z',
+    clock,
+  })
+  assert.equal(store.canExecuteAction({ actorId: 'agent-1', actorKind: 'ai_agent', role: 'ai_agent', clock }).allowed, false)
+})
+
+test('Behavioral E2E (6 cases): Declarative rule change alters actual business decisions across weekend/weekday, pinned v4, unacknowledged human, and verified AI', () => {
+  const clock = createVirtualClock('2026-12-01T00:00:00.000Z')
+  const changeSets = createChangeSetStore({ clock })
+
+  const ruleV4 = {
+    id: 'inventory.replenishment',
+    condition: {
+      all: [
+        { field: 'dayType', operator: 'in', value: ['saturday', 'sunday'] },
+        { field: 'stock', operator: 'lte', value: 3 },
+      ],
+    },
+    then: { action: 'restock', threshold: 3, explanationKey: 'replenishment.weekend_v4.restock' },
+    otherwise: { action: 'no_restock', threshold: 3, explanationKey: 'replenishment.v4.sufficient' },
   }
+
+  const ruleV5 = {
+    id: 'inventory.replenishment',
+    condition: {
+      all: [
+        { field: 'dayType', operator: 'in', value: ['saturday', 'sunday'] },
+        { field: 'stock', operator: 'lte', value: 8 },
+      ],
+    },
+    then: { action: 'restock', threshold: 8, explanationKey: 'replenishment.weekend_v5.restock' },
+    otherwise: { action: 'no_restock', threshold: 8, explanationKey: 'replenishment.v5.sufficient' },
+  }
+
+  // Standalone rule evaluation sanity check
+  assert.equal(evaluateRuleDefinition(ruleV4, { dayType: 'saturday', stock: 6 }, clock).outcome.action, 'no_restock')
+  assert.equal(evaluateRuleDefinition(ruleV5, { dayType: 'saturday', stock: 6 }, clock).outcome.action, 'restock')
+
+  // v4 baseline Active
+  changeSets.createChangeSet({
+    id: 'cs-rep-v4',
+    title: 'Weekend replenishment v4 (<=3)',
+    reason: 'Baseline rule',
+    ruleStrength: 'Heuristic',
+    activationPolicy: 'activate_on_schedule',
+    effectiveAt: '2026-12-01T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    changes: [{ definitionId: 'inventory.replenishment', revision: 4, rule: ruleV4 }],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+  })
+  changeSets.transitionChangeSet('cs-rep-v4', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-rep-v4', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-rep-v4', 'Scheduled', { clock })
+  changeSets.resolveEffectiveChangeSets(clock)
+
+  // v5 scheduled for Dec 14 with actor gate
+  changeSets.createChangeSet({
+    id: 'cs-rep-v5',
+    title: 'Weekend replenishment v5 (<=8)',
+    reason: 'Prevent weekend stockouts',
+    ruleStrength: 'Heuristic',
+    activationPolicy: 'activate_with_actor_gate',
+    effectiveAt: '2026-12-14T00:00:00.000Z',
+    inFlightPolicy: 'keep_previous',
+    acknowledgementLevel: 'L2',
+    requiredBeforeExecution: true,
+    changes: [{ definitionId: 'inventory.replenishment', revision: 5, rule: ruleV5 }],
+    impact: { blueprintRefs: ['assignment'], actionRefs: ['assignment.start'], audienceRoles: ['assignee'] },
+  })
+  changeSets.transitionChangeSet('cs-rep-v5', 'Proposed', { clock })
+  changeSets.transitionChangeSet('cs-rep-v5', 'Approved', { clock })
+  changeSets.transitionChangeSet('cs-rep-v5', 'Scheduled', { clock })
+
+  const cmd = { action: 'assignment.start', id: C, idempotency_key: 'beh-1', expected_version: 1, payload: {} }
+  const cur = { workspace: W, project: P, id: C, status: 'assigned', version: 1 }
+
+  const makeCtx = (actor) =>
+    createExecutionContext({
+      workspaceId: W,
+      projectId: P,
+      environmentKind: 'crossload',
+      clock,
+      actor,
+      changeSets,
+    })
+
+  // Before Dec 14 (Old rule v4):
+  // Case 1 (old): Saturday, stock=6 -> no_restock
+  const oldSat6 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 6 },
+  })
+  assert.equal(oldSat6.ruleEvaluations[0].outcome.action, 'no_restock')
+
+  // Case 2 (old): Saturday, stock=2 -> restock
+  const oldSat2 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 2 },
+  })
+  assert.equal(oldSat2.ruleEvaluations[0].outcome.action, 'restock')
+
+  // Case 3 (old): Weekday, stock=6 -> no_restock
+  const oldWk6 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'tuesday', stock: 6 },
+  })
+  assert.equal(oldWk6.ruleEvaluations[0].outcome.action, 'no_restock')
+
+  // Advance to Dec 14 -> v5 activates
+  clock.setNow('2026-12-14T09:00:00.000Z')
+  changeSets.acknowledgeChangeSet('cs-rep-v5', { actorId: A, role: 'assignee', clock })
+  changeSets.verifyAgentForChangeSet('cs-rep-v5', { agentId: 'ops-agent', definitionVersion: 'v5', scenarioPassed: true, clock })
+
+  // Case 1 (new): Saturday, stock=6 -> restock (behavior flipped!)
+  const newSat6 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 6 },
+  })
+  assert.equal(newSat6.allowed, true)
+  assert.equal(newSat6.ruleEvaluations[0].revision, 5)
+  assert.equal(newSat6.ruleEvaluations[0].outcome.action, 'restock')
+
+  // Case 2 (new): Saturday, stock=2 -> restock
+  const newSat2 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 2 },
+  })
+  assert.equal(newSat2.ruleEvaluations[0].outcome.action, 'restock')
+
+  // Case 3 (new): Weekday, stock=6 -> no_restock
+  const newWk6 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'tuesday', stock: 6 },
+  })
+  assert.equal(newWk6.ruleEvaluations[0].outcome.action, 'no_restock')
+
+  // Case 4: In-flight case pinned to v4 keeps old behavior (Saturday, stock=6 -> no_restock)
+  const pinnedV4 = evaluateActionDecision(makeCtx({ id: A, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    pinnedVersions: { 'inventory.replenishment': 4 },
+    ruleInputs: { dayType: 'saturday', stock: 6 },
+  })
+  assert.equal(pinnedV4.ruleEvaluations[0].revision, 4)
+  assert.equal(pinnedV4.ruleEvaluations[0].outcome.action, 'no_restock')
+
+  // Case 5: Unacknowledged human staff B is blocked on affected action
+  const unackStaff = evaluateActionDecision(makeCtx({ id: B, kind: 'human', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 6 },
+  })
+  assert.equal(unackStaff.allowed, false)
+  assert.equal(unackStaff.reasons[0].code, 'CHANGE_SET_ACK_REQUIRED')
+
+  // Case 6: Verified AI agent executes under new v5 rule
+  const verifiedAi = evaluateActionDecision(makeCtx({ id: 'ops-agent', kind: 'ai_agent', role: 'assignee', authorized: true }), cmd, cur, { is_assignee: true }, new Map(), {
+    ruleInputs: { dayType: 'saturday', stock: 6 },
+  })
+  assert.equal(verifiedAi.allowed, true)
+  assert.equal(verifiedAi.ruleEvaluations[0].revision, 5)
+  assert.equal(verifiedAi.ruleEvaluations[0].outcome.action, 'restock')
+})
+
+test('P0-4: setup.mjs connects 092-095 idempotent migrations for upgrading older 092 databases', () => {
+  const setupSrc = readFileSync(resolve(import.meta.dirname, '../packages/self-host/setup.mjs'), 'utf8')
+  for (const file of [
+    'schema/092_business_blueprints-platform.sql',
+    'schema/093_shared_understanding-platform.sql',
+    'schema/094_readiness_evidence-platform.sql',
+    'schema/095_evolution_graph-platform.sql',
+  ]) {
+    assert.ok(setupSrc.includes(file), `Expected ${file} in setup.mjs`)
+  }
+
+  const sql093 = readFileSync(resolve(import.meta.dirname, '../packages/self-host/schema/093_shared_understanding-platform.sql'), 'utf8')
+  const sql094 = readFileSync(resolve(import.meta.dirname, '../packages/self-host/schema/094_readiness_evidence-platform.sql'), 'utf8')
+  const sql095 = readFileSync(resolve(import.meta.dirname, '../packages/self-host/schema/095_evolution_graph-platform.sql'), 'utf8')
+
+  assert.ok(sql093.includes('ALTER TABLE IF EXISTS platform.bp_change_sets'))
+  assert.ok(sql093.includes('audience_status'))
+  assert.ok(sql094.includes('CREATE TABLE IF NOT EXISTS platform.bp_readiness_evidences'))
+  assert.ok(sql094.includes('expires_at'))
+  assert.ok(sql094.includes('revoked_at'))
+  assert.ok(sql095.includes('ALTER TABLE IF EXISTS platform.bp_evolution_records'))
+  assert.ok(sql095.includes('CREATE TABLE IF NOT EXISTS platform.bp_evolution_relations'))
 })

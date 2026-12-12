@@ -74,6 +74,12 @@ export const ACTIVATION_POLICIES = Object.freeze([
   'activate_when_ready',
 ])
 
+export const AUDIENCE_STATUSES = Object.freeze([
+  'unresolved',
+  'resolved',
+  'empty',
+])
+
 const ALLOWED_CHANGE_SET_TRANSITIONS = Object.freeze({
   Draft: ['Proposed', 'Withdrawn'],
   Proposed: ['Approved', 'Withdrawn', 'Draft'],
@@ -117,6 +123,15 @@ export const READINESS_EVIDENCE_TYPES = Object.freeze([
   'scenario_test',
   'practice',
   'manager_approval',
+])
+
+const DEFAULT_MANAGER_VERIFIER_ROLES = Object.freeze([
+  'manager',
+  'admin',
+  'owner',
+  'supervisor',
+  'finance_manager',
+  'ops_manager',
 ])
 
 export const EVOLUTION_CONCEPTS = Object.freeze([
@@ -182,11 +197,136 @@ function normalizeChangeEntry(entry) {
     return {
       definitionId: definitionId.trim(),
       revision: revStr && /^\d+$/.test(revStr) ? Number(revStr) : 1,
+      rule: null,
     }
   }
   return {
     definitionId: String(entry.definitionId),
     revision: Number(entry.revision ?? 1),
+    rule: entry.rule ? structuredClone(entry.rule) : null,
+  }
+}
+
+function normalizeAudience(spec, clk, prevRevision = 0) {
+  if (!spec) {
+    return {
+      status: 'unresolved',
+      humanActorIds: [],
+      humanRolesByActorId: {},
+      expectedByRole: {},
+      agentIds: [],
+      robotIds: [],
+      audienceRevision: prevRevision,
+      resolvedAt: null,
+    }
+  }
+  const humanActorIds = [...new Set(spec.humanActorIds ?? [])]
+  const humanRolesByActorId = { ...(spec.humanRolesByActorId ?? {}) }
+  const expectedByRole = { ...(spec.expectedByRole ?? {}) }
+  const agentIds = [...new Set(spec.agentIds ?? [])]
+  const robotIds = [...new Set(spec.robotIds ?? [])]
+  const hasTargets =
+    humanActorIds.length > 0 ||
+    Object.values(expectedByRole).some((n) => Number(n) > 0) ||
+    agentIds.length > 0 ||
+    robotIds.length > 0
+
+  const status = spec.status ?? (hasTargets ? 'resolved' : 'unresolved')
+  if (!AUDIENCE_STATUSES.includes(status)) {
+    throw new Error(`UNKNOWN_AUDIENCE_STATUS:${status}`)
+  }
+  return {
+    status,
+    humanActorIds,
+    humanRolesByActorId,
+    expectedByRole,
+    agentIds,
+    robotIds,
+    audienceRevision: spec.audienceRevision ?? (status === 'unresolved' ? prevRevision : prevRevision + 1),
+    resolvedAt: status === 'unresolved' ? null : (spec.resolvedAt ?? clk.now()),
+  }
+}
+
+function evaluateConditionNode(node, inputs, evaluatedConditions) {
+  if (!node || typeof node !== 'object') return false
+  if (Array.isArray(node.all)) {
+    let result = true
+    for (const child of node.all) {
+      if (!evaluateConditionNode(child, inputs, evaluatedConditions)) result = false
+    }
+    return result
+  }
+  if (Array.isArray(node.any)) {
+    let result = false
+    for (const child of node.any) {
+      if (evaluateConditionNode(child, inputs, evaluatedConditions)) result = true
+    }
+    return result
+  }
+  if (node.not) {
+    return !evaluateConditionNode(node.not, inputs, evaluatedConditions)
+  }
+
+  const field = node.field
+  const operator = node.operator
+  const expected = node.value
+  const actual = Object.hasOwn(inputs, field) ? inputs[field] : undefined
+  let passed = false
+
+  switch (operator) {
+    case 'eq':
+      passed = actual === expected
+      break
+    case 'neq':
+      passed = actual !== expected
+      break
+    case 'gt':
+      passed = typeof actual === 'number' && typeof expected === 'number' && actual > expected
+      break
+    case 'gte':
+      passed = typeof actual === 'number' && typeof expected === 'number' && actual >= expected
+      break
+    case 'lt':
+      passed = typeof actual === 'number' && typeof expected === 'number' && actual < expected
+      break
+    case 'lte':
+      passed = typeof actual === 'number' && typeof expected === 'number' && actual <= expected
+      break
+    case 'in':
+      passed = Array.isArray(expected) && expected.includes(actual)
+      break
+    case 'not_in':
+      passed = Array.isArray(expected) && !expected.includes(actual)
+      break
+    default:
+      throw new Error(`UNKNOWN_RULE_OPERATOR:${operator}`)
+  }
+
+  evaluatedConditions.push({ field, operator, expected, actual, passed })
+  return passed
+}
+
+/**
+ * Deterministic declarative rule evaluator.
+ * Proves that changing a rule definition changes actual business decisions & explanations.
+ */
+export function evaluateRuleDefinition(ruleDef, inputs = {}, clock = defaultClock()) {
+  if (!ruleDef || typeof ruleDef !== 'object') {
+    throw new Error('INVALID_RULE_DEFINITION')
+  }
+  const evaluatedConditions = []
+  const matched = ruleDef.condition ? evaluateConditionNode(ruleDef.condition, inputs, evaluatedConditions) : true
+  return {
+    ruleId: ruleDef.id ?? ruleDef.definitionId ?? 'unknown',
+    revision: ruleDef.revision ?? null,
+    matched,
+    inputs: structuredClone(inputs),
+    evaluatedConditions,
+    outcome: matched ? structuredClone(ruleDef.then ?? null) : structuredClone(ruleDef.otherwise ?? null),
+    explanationKey: matched
+      ? (ruleDef.explanationKey ?? ruleDef.then?.explanationKey ?? 'rule.matched')
+      : (ruleDef.otherwiseExplanationKey ?? ruleDef.otherwise?.explanationKey ?? 'rule.not_matched'),
+    evaluatedAt: clock.now(),
   }
 }
 
@@ -201,28 +341,51 @@ export function evaluateActionDecision(context, command, current, facts, receipt
   const changeSetStore = options.changeSetStore ?? context.changeSets ?? null
   const evolutionStore = options.evolutionStore ?? context.evolution ?? null
 
-  const appliedChangeSetRefs = []
-  const appliedRuleRefs = []
+  let appliedChangeSetRefs = []
+  let appliedRuleRefs = []
+  let effectiveDefinitions = []
   let resolvedDefinitionVersion = context.definitionVersion ?? 'v1'
 
+  const pinnedVersions = { ...(options.pinnedVersions ?? {}) }
+  if (options.definitionId && options.pinnedVersion !== undefined && options.pinnedVersion !== null) {
+    pinnedVersions[options.definitionId] = options.pinnedVersion
+  }
+
   if (changeSetStore) {
-    const resolved = changeSetStore.resolveEffectiveChangeSets(clock)
-    for (const cs of resolved.active) {
-      const impact = cs.impact
-      const matchesAction = impact.actionRefs.length === 0 || impact.actionRefs.includes(command.action)
-      const matchesBlueprint = impact.blueprintRefs.length === 0 || impact.blueprintRefs.includes(blueprintId)
-      if (matchesAction && matchesBlueprint) {
-        appliedChangeSetRefs.push(cs.id)
-        for (const ch of cs.changes) appliedRuleRefs.push(`${ch.definitionId}@${ch.revision}`)
-      }
-    }
+    changeSetStore.resolveEffectiveChangeSets(clock)
+    const defSet = changeSetStore.resolveEffectiveDefinitionSet({
+      businessTime: clock.now(),
+      pinnedVersions,
+      action: command.action,
+      blueprintId,
+      clock,
+    })
+    effectiveDefinitions = defSet.definitions
+    appliedRuleRefs = defSet.appliedRuleRefs
+    appliedChangeSetRefs = defSet.appliedChangeSetRefs
+
     if (options.definitionId) {
-      const eff = changeSetStore.resolveEffectiveDefinition({
+      const eff = defSet.byId[options.definitionId] ?? changeSetStore.resolveEffectiveDefinition({
         definitionId: options.definitionId,
         businessTime: clock.now(),
-        pinnedVersion: options.pinnedVersion,
+        pinnedVersion: pinnedVersions[options.definitionId] ?? null,
       })
       if (eff) resolvedDefinitionVersion = `${eff.definitionId}@${eff.revision}`
+    }
+  }
+
+  const ruleEvaluations = []
+  if (options.ruleInputs && effectiveDefinitions.length > 0) {
+    for (const def of effectiveDefinitions) {
+      if (def.rule) {
+        ruleEvaluations.push(
+          evaluateRuleDefinition(
+            { ...def.rule, id: def.rule.id ?? def.definitionId, revision: def.revision },
+            options.ruleInputs,
+            clock,
+          ),
+        )
+      }
     }
   }
 
@@ -251,8 +414,10 @@ export function evaluateActionDecision(context, command, current, facts, receipt
     requiredRole: level1Operation.requiredRole,
     expectedOutcome: level1Operation.expectedOutcome,
     definitionVersion: resolvedDefinitionVersion,
+    effectiveDefinitions,
     appliedRuleRefs,
     appliedChangeSetRefs,
+    ruleEvaluations,
     guidanceRefs: options.guidanceRefs ?? [`guidance.${blueprintId}`, `guidance.${command.action}`],
     uiModes: options.uiModes ?? [...UI_MODES],
   }
@@ -264,7 +429,7 @@ export function evaluateActionDecision(context, command, current, facts, receipt
       reasons: [{ code: 'UNKNOWN_ACTION', ruleRef: 'catalog.actions', messageKey: 'action.unknown', parameters: { action: command.action } }],
       nextActions: [],
       requiredAcknowledgements: [],
-      explanation: { level1Operation, level2Decision: { allowed: false, blockingCodes: ['UNKNOWN_ACTION'] }, level3Background },
+      explanation: { level1Operation, level2Decision: { allowed: false, blockingCodes: ['UNKNOWN_ACTION'], ruleEvaluations }, level3Background },
     }
   }
 
@@ -395,6 +560,7 @@ export function evaluateActionDecision(context, command, current, facts, receipt
         currentStatus: current.status,
         appliedRuleRefs,
         appliedChangeSetRefs,
+        ruleEvaluations,
         blockingCodes: reasons.map((r) => r.code),
         requiredAcknowledgements,
       },
@@ -411,13 +577,22 @@ export function evaluateActionAvailability(context, command, current, facts, rec
 }
 
 /**
- * ChangeSet lifecycle, Effective Definition Resolver, ReadinessEvidence (human/AI/robot),
- * 3 activation policies, and ChangeImpact-scoped execution gating.
+ * ChangeSet lifecycle, Effective Definition Set Resolver, persisted ChangeSetAudience,
+ * ReadinessEvidence (expiration/revocation/verifierRole), 3 activation policies, and snapshot/fork isolation.
  */
-export function createChangeSetStore({ clock: storeClock } = {}) {
+export function createChangeSetStore({ clock: storeClock, initialState = null } = {}) {
   const getClock = (c) => c ?? storeClock ?? defaultClock()
   const changeSets = new Map()
   const evidences = new Map() // changeSetId -> ReadinessEvidence[]
+
+  if (initialState) {
+    for (const rec of initialState.changeSets ?? []) {
+      changeSets.set(rec.id, structuredClone(rec))
+    }
+    for (const [csId, list] of initialState.evidences ?? []) {
+      evidences.set(csId, structuredClone(list))
+    }
+  }
 
   function requiredEvidenceTypesFor(ackLevel, actorKind) {
     const spec = ACKNOWLEDGEMENT_LEVELS[ackLevel]
@@ -426,31 +601,72 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     return spec.requiredHumanEvidence
   }
 
-  function evaluateActorReadiness(rec, actorId, actorKind) {
+  function evaluateActorReadiness(rec, actorId, actorKind, clock = null) {
     const required = requiredEvidenceTypesFor(rec.acknowledgementLevel, actorKind)
     if (required.length === 0) return { satisfied: true, missingEvidence: [] }
-    const list = (evidences.get(rec.id) ?? []).filter(
-      (e) =>
-        e.actorId === actorId &&
-        e.actorKind === actorKind &&
-        e.result === 'passed' &&
-        e.definitionDigest === rec.definitionDigest,
-    )
+    const nowMs = Date.parse(getClock(clock).now())
+    const allForActor = (evidences.get(rec.id) ?? [])
+      .map((e, index) => ({ ...e, _index: index }))
+      .filter(
+        (e) =>
+          e.actorId === actorId &&
+          e.actorKind === actorKind &&
+          e.definitionDigest === rec.definitionDigest,
+      )
+
+    const allowedManagerRoles = rec.managerVerifierRoles ?? DEFAULT_MANAGER_VERIFIER_ROLES
     const missing = []
+
     for (const reqType of required) {
-      const match = list.find((e) => {
-        if (e.evidenceType !== reqType) return false
-        if (reqType === 'manager_approval') {
-          return Boolean(e.verifiedBy && e.verifiedBy !== actorId)
+      const ofType = allForActor
+        .filter((e) => e.evidenceType === reqType)
+        .sort((a, b) => Date.parse(b.verifiedAt) - Date.parse(a.verifiedAt) || b._index - a._index)
+      const latest = ofType[0]
+      if (!latest) {
+        missing.push(reqType)
+        continue
+      }
+      if (latest.result !== 'passed') {
+        missing.push(reqType)
+        continue
+      }
+      if (latest.revokedAt && Date.parse(latest.revokedAt) <= nowMs) {
+        missing.push(reqType)
+        continue
+      }
+      if (latest.expiresAt && Date.parse(latest.expiresAt) <= nowMs) {
+        missing.push(reqType)
+        continue
+      }
+      if (reqType === 'manager_approval') {
+        if (!latest.verifiedBy || latest.verifiedBy === actorId) {
+          missing.push(reqType)
+          continue
         }
-        return true
-      })
-      if (!match) missing.push(reqType)
+        if (latest.verifierRole && !allowedManagerRoles.includes(latest.verifierRole)) {
+          missing.push(reqType)
+          continue
+        }
+      }
     }
     return { satisfied: missing.length === 0, missingEvidence: missing }
   }
 
   return {
+    snapshot() {
+      return {
+        changeSets: [...changeSets.values()].map((r) => structuredClone(r)),
+        evidences: [...evidences.entries()].map(([id, list]) => [id, structuredClone(list)]),
+      }
+    },
+
+    fork({ clock } = {}) {
+      return createChangeSetStore({
+        clock: clock ?? storeClock,
+        initialState: this.snapshot(),
+      })
+    },
+
     createChangeSet(spec) {
       if (!spec.id || !spec.title || !spec.reason) {
         throw new Error('INVALID_CHANGE_SET: id, title, and reason are required')
@@ -481,6 +697,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         organizationRefs: [...(spec.impact?.organizationRefs ?? [])],
         locationRefs: [...(spec.impact?.locationRefs ?? [])],
       }
+      const audience = normalizeAudience(spec.audience, clk, 0)
       const definitionDigest = computeDefinitionDigest({
         id: spec.id,
         ruleStrength,
@@ -505,6 +722,8 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         diffSummary: structuredClone(spec.diffSummary ?? []),
         audienceRoles: [...impact.audienceRoles],
         impact,
+        audience,
+        managerVerifierRoles: spec.managerVerifierRoles ? [...spec.managerVerifierRoles] : null,
         acknowledgementLevel: ackLevel,
         requiredBeforeExecution: Boolean(spec.requiredBeforeExecution),
         evaluation: spec.evaluation ? structuredClone(spec.evaluation) : null,
@@ -520,6 +739,14 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     getChangeSet(id) {
       const rec = changeSets.get(id)
       return rec ? structuredClone(rec) : null
+    },
+
+    setChangeSetAudience(id, audienceSpec, { clock } = {}) {
+      const rec = changeSets.get(id)
+      if (!rec) throw new Error(`CHANGE_SET_NOT_FOUND:${id}`)
+      const clk = getClock(clock)
+      rec.audience = normalizeAudience(audienceSpec, clk, rec.audience?.audienceRevision ?? 0)
+      return structuredClone(rec.audience)
     },
 
     transitionChangeSet(id, nextStatus, meta = {}) {
@@ -545,8 +772,8 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     },
 
     /**
-     * Unified ReadinessEvidence recorder for humans, AI agents, and robots.
-     * Binds every evidence record to a specific definitionDigest so stale evidence never carries over.
+     * Append-only ReadinessEvidence recorder for humans, AI agents, and robots.
+     * Supports definitionDigest pinning, verifierRole, scenarioVersion, expiresAt, and revokedAt.
      */
     recordReadinessEvidence(changeSetId, evidence) {
       const rec = changeSets.get(changeSetId)
@@ -568,7 +795,11 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         evidenceType: evidence.evidenceType,
         result: evidence.result ?? 'passed',
         verifiedBy: evidence.verifiedBy ?? evidence.actorId,
+        verifierRole: evidence.verifierRole ?? null,
+        scenarioVersion: evidence.scenarioVersion ?? null,
         verifiedAt: evidence.verifiedAt ?? clk.now(),
+        expiresAt: evidence.expiresAt ?? null,
+        revokedAt: evidence.revokedAt ?? null,
         recordedAt: clk.systemNow(),
         evidenceRef: evidence.evidenceRef ?? null,
       }
@@ -579,7 +810,17 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     /**
      * Human acknowledgement helper backed by ReadinessEvidence.
      */
-    acknowledgeChangeSet(id, { actorId, role, understood = false, practiced = false, managerApprovedBy = null, definitionDigest, clock }) {
+    acknowledgeChangeSet(id, {
+      actorId,
+      role,
+      understood = false,
+      practiced = false,
+      managerApprovedBy = null,
+      managerVerifierRole = null,
+      definitionDigest,
+      expiresAt = null,
+      clock,
+    }) {
       const rec = changeSets.get(id)
       if (!rec) throw new Error(`CHANGE_SET_NOT_FOUND:${id}`)
       const digest = definitionDigest ?? rec.definitionDigest
@@ -591,6 +832,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         evidenceType: 'acknowledgement',
         result: 'passed',
         verifiedBy: actorId,
+        expiresAt,
         clock,
       })
       if (understood) {
@@ -602,6 +844,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
           evidenceType: 'comprehension_test',
           result: 'passed',
           verifiedBy: actorId,
+          expiresAt,
           clock,
         })
       }
@@ -614,6 +857,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
           evidenceType: 'practice',
           result: 'passed',
           verifiedBy: actorId,
+          expiresAt,
           clock,
         })
       }
@@ -626,10 +870,12 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
           evidenceType: 'manager_approval',
           result: 'passed',
           verifiedBy: managerApprovedBy,
+          verifierRole: managerVerifierRole,
+          expiresAt,
           clock,
         })
       }
-      const status = evaluateActorReadiness(rec, actorId, 'human')
+      const status = evaluateActorReadiness(rec, actorId, 'human', clock)
       return {
         changeSetId: id,
         actorId,
@@ -643,7 +889,18 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     /**
      * AI agent verification helper backed by ReadinessEvidence + definitionDigest pinning.
      */
-    verifyAgentForChangeSet(id, { agentId, definitionVersion, definitionDigest, scenarioPassed, practiced = false, managerApprovedBy = null, clock }) {
+    verifyAgentForChangeSet(id, {
+      agentId,
+      definitionVersion,
+      definitionDigest,
+      scenarioPassed,
+      scenarioVersion = null,
+      practiced = false,
+      managerApprovedBy = null,
+      managerVerifierRole = null,
+      expiresAt = null,
+      clock,
+    }) {
       const rec = changeSets.get(id)
       if (!rec) throw new Error(`CHANGE_SET_NOT_FOUND:${id}`)
       const digest = definitionDigest ?? rec.definitionDigest
@@ -653,9 +910,11 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         role: 'ai_agent',
         definitionDigest: digest,
         definitionVersion,
+        scenarioVersion,
         evidenceType: 'scenario_test',
         result: scenarioPassed ? 'passed' : 'failed',
         verifiedBy: 'scenario_runner',
+        expiresAt,
         clock,
       })
       if (practiced) {
@@ -665,9 +924,11 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
           role: 'ai_agent',
           definitionDigest: digest,
           definitionVersion,
+          scenarioVersion,
           evidenceType: 'practice',
           result: 'passed',
           verifiedBy: 'crossload_runner',
+          expiresAt,
           clock,
         })
       }
@@ -681,10 +942,12 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
           evidenceType: 'manager_approval',
           result: 'passed',
           verifiedBy: managerApprovedBy,
+          verifierRole: managerVerifierRole,
+          expiresAt,
           clock,
         })
       }
-      const status = evaluateActorReadiness(rec, agentId, 'ai_agent')
+      const status = evaluateActorReadiness(rec, agentId, 'ai_agent', clock)
       return {
         changeSetId: id,
         agentId,
@@ -695,37 +958,102 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
       }
     },
 
-    computeChangeSetReadiness(id, { expectedByRole = {}, expectedAgents = [], expectedRobots = [], openQuestionsCount = 0 } = {}) {
+    computeChangeSetReadiness(id, options = {}) {
       const rec = changeSets.get(id)
       if (!rec) throw new Error(`CHANGE_SET_NOT_FOUND:${id}`)
+      const clk = getClock(options.clock)
       const evList = evidences.get(id) ?? []
+      const openQuestionsCount = options.openQuestionsCount ?? 0
+
+      const hasExplicitOverride =
+        options.expectedByRole !== undefined ||
+        options.humanActorIds !== undefined ||
+        options.expectedAgents !== undefined ||
+        options.expectedRobots !== undefined
+
+      const audienceStatus = hasExplicitOverride ? 'resolved' : (rec.audience?.status ?? 'unresolved')
+
+      if (!hasExplicitOverride && audienceStatus === 'unresolved') {
+        return {
+          changeSetId: rec.id,
+          title: rec.title,
+          status: rec.status,
+          activationPolicy: rec.activationPolicy,
+          audienceStatus: 'unresolved',
+          blockingReason: 'AUDIENCE_UNRESOLVED',
+          definitionDigest: rec.definitionDigest,
+          effectiveAt: rec.effectiveAt,
+          acknowledgementLevel: rec.acknowledgementLevel,
+          humansByRole: {},
+          unacknowledgedHumansCount: 0,
+          agents: { verified: 0, expected: 0, remaining: 0 },
+          robots: { verified: 0, expected: 0, remaining: 0 },
+          openQuestionsCount,
+          readyForActivation: false,
+        }
+      }
+
+      const humanActorIds = hasExplicitOverride
+        ? (options.humanActorIds ?? [])
+        : (audienceStatus === 'empty' ? [] : (rec.audience.humanActorIds ?? []))
+      const humanRolesByActorId = hasExplicitOverride
+        ? (options.humanRolesByActorId ?? {})
+        : (rec.audience.humanRolesByActorId ?? {})
+      const expectedByRole = hasExplicitOverride
+        ? (options.expectedByRole ?? {})
+        : (audienceStatus === 'empty' ? {} : (rec.audience.expectedByRole ?? {}))
+      const expectedAgents = hasExplicitOverride
+        ? (options.expectedAgents ?? [])
+        : (audienceStatus === 'empty' ? [] : (rec.audience.agentIds ?? []))
+      const expectedRobots = hasExplicitOverride
+        ? (options.expectedRobots ?? [])
+        : (audienceStatus === 'empty' ? [] : (rec.audience.robotIds ?? []))
 
       const humansByRole = {}
       let totalExpectedHumans = 0
       let totalSatisfiedHumans = 0
-      for (const [role, expectedCount] of Object.entries(expectedByRole)) {
-        const actorIds = new Set(evList.filter((e) => e.actorKind === 'human' && e.role === role).map((e) => e.actorId))
-        let satisfiedCount = 0
-        for (const actorId of actorIds) {
-          if (evaluateActorReadiness(rec, actorId, 'human').satisfied) satisfiedCount++
+
+      if (humanActorIds.length > 0) {
+        for (const actorId of humanActorIds) {
+          const role = humanRolesByActorId[actorId] ?? 'member'
+          if (!humansByRole[role]) humansByRole[role] = { acknowledged: 0, expected: 0, remaining: 0 }
+          humansByRole[role].expected += 1
+          totalExpectedHumans += 1
+          if (evaluateActorReadiness(rec, actorId, 'human', clk).satisfied) {
+            humansByRole[role].acknowledged += 1
+            totalSatisfiedHumans += 1
+          }
         }
-        humansByRole[role] = {
-          acknowledged: satisfiedCount,
-          expected: expectedCount,
-          remaining: Math.max(0, expectedCount - satisfiedCount),
+        for (const role of Object.keys(humansByRole)) {
+          humansByRole[role].remaining = Math.max(0, humansByRole[role].expected - humansByRole[role].acknowledged)
         }
-        totalExpectedHumans += expectedCount
-        totalSatisfiedHumans += Math.min(satisfiedCount, expectedCount)
+      } else {
+        for (const [role, expectedCount] of Object.entries(expectedByRole)) {
+          const actorIds = new Set(evList.filter((e) => e.actorKind === 'human' && e.role === role).map((e) => e.actorId))
+          let satisfiedCount = 0
+          for (const actorId of actorIds) {
+            if (evaluateActorReadiness(rec, actorId, 'human', clk).satisfied) satisfiedCount++
+          }
+          humansByRole[role] = {
+            acknowledged: satisfiedCount,
+            expected: expectedCount,
+            remaining: Math.max(0, expectedCount - satisfiedCount),
+          }
+          totalExpectedHumans += expectedCount
+          totalSatisfiedHumans += Math.min(satisfiedCount, expectedCount)
+        }
       }
 
-      const verifiedAgents = expectedAgents.filter((agentId) => evaluateActorReadiness(rec, agentId, 'ai_agent').satisfied).length
-      const verifiedRobots = expectedRobots.filter((robotId) => evaluateActorReadiness(rec, robotId, 'robot').satisfied).length
+      const verifiedAgents = expectedAgents.filter((agentId) => evaluateActorReadiness(rec, agentId, 'ai_agent', clk).satisfied).length
+      const verifiedRobots = expectedRobots.filter((robotId) => evaluateActorReadiness(rec, robotId, 'robot', clk).satisfied).length
 
       return {
         changeSetId: rec.id,
         title: rec.title,
         status: rec.status,
         activationPolicy: rec.activationPolicy,
+        audienceStatus,
+        blockingReason: null,
         definitionDigest: rec.definitionDigest,
         effectiveAt: rec.effectiveAt,
         acknowledgementLevel: rec.acknowledgementLevel,
@@ -751,8 +1079,8 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     },
 
     /**
-     * Activates due Scheduled ChangeSets respecting activationPolicy, and automatically marks
-     * earlier Active ChangeSets covering the exact same definitionId(s) as Superseded.
+     * Activates due Scheduled ChangeSets respecting activationPolicy and persisted ChangeSetAudience,
+     * and marks earlier Active ChangeSets covering the exact same definitionId(s) as Superseded.
      */
     resolveEffectiveChangeSets(clock, readinessOptionsById = {}) {
       const clk = getClock(clock)
@@ -766,13 +1094,13 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
 
       for (const rec of due) {
         if (rec.activationPolicy === 'activate_when_ready') {
-          const readiness = this.computeChangeSetReadiness(rec.id, readinessOptionsById[rec.id] ?? {})
+          const override = readinessOptionsById[rec.id]
+          const readiness = this.computeChangeSetReadiness(rec.id, override ? { ...override, clock: clk } : { clock: clk })
           if (!readiness.readyForActivation) {
             pendingReadiness.push({ changeSetId: rec.id, readiness })
             continue
           }
         }
-        // Supersede older Active ChangeSets whose changes are wholly superseded by this activation
         const newDefIds = new Set(rec.changes.map((c) => c.definitionId))
         if (newDefIds.size > 0) {
           for (const existing of changeSets.values()) {
@@ -794,7 +1122,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
     },
 
     /**
-     * P0-2: Effective Definition Resolver — uniquely resolves a definitionId at a given businessTime,
+     * Effective Definition Resolver — uniquely resolves a single definitionId at a given businessTime,
      * respecting pinnedVersion when inFlightPolicy === 'keep_previous'.
      */
     resolveEffectiveDefinition({ definitionId, businessTime, pinnedVersion = null }) {
@@ -813,6 +1141,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
               definitionDigest: rec.definitionDigest,
               effectiveFrom: rec.effectiveAt,
               inFlightPolicy: rec.inFlightPolicy,
+              rule: ch.rule ? structuredClone(ch.rule) : null,
               source: 'approved',
               effMs,
             })
@@ -824,10 +1153,52 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
       const latest = candidates[0]
       if (pinnedVersion !== null && latest.inFlightPolicy === 'keep_previous') {
         const pinned = candidates.find((c) => c.revision === pinnedVersion)
-        if (pinned) return { ...pinned, source: 'pinned_in_flight' }
+        if (pinned) {
+          const { effMs: _ignoredPinned, ...resolvedPinned } = pinned
+          return { ...resolvedPinned, source: 'pinned_in_flight' }
+        }
       }
       const { effMs: _ignored, ...resolved } = latest
       return resolved
+    },
+
+    /**
+     * Effective Definition Set Resolver — returns 1 uniquely resolved revision per definitionId
+     * scoped to optional action/blueprintId, preventing superseded revisions from leaking into appliedRuleRefs.
+     */
+    resolveEffectiveDefinitionSet({ businessTime, pinnedVersions = {}, action = null, blueprintId = null, clock = null } = {}) {
+      const time = businessTime ?? getClock(clock).now()
+      const targetMs = Date.parse(time)
+      const definitionIds = new Set()
+
+      for (const rec of changeSets.values()) {
+        if (rec.status !== 'Active' && rec.status !== 'Superseded') continue
+        const effMs = rec.effectiveAt ? Date.parse(rec.effectiveAt) : 0
+        if (effMs > targetMs) continue
+        const matchesAction = !action || rec.impact.actionRefs.length === 0 || rec.impact.actionRefs.includes(action)
+        const matchesBlueprint = !blueprintId || rec.impact.blueprintRefs.length === 0 || rec.impact.blueprintRefs.includes(blueprintId)
+        if (!matchesAction || !matchesBlueprint) continue
+        for (const ch of rec.changes) definitionIds.add(ch.definitionId)
+      }
+
+      const definitions = []
+      const byId = {}
+      for (const defId of [...definitionIds].sort()) {
+        const pinned = Object.hasOwn(pinnedVersions, defId) ? pinnedVersions[defId] : null
+        const resolved = this.resolveEffectiveDefinition({ definitionId: defId, businessTime: time, pinnedVersion: pinned })
+        if (resolved) {
+          definitions.push(resolved)
+          byId[defId] = resolved
+        }
+      }
+
+      return {
+        asOf: time,
+        definitions,
+        byId,
+        appliedRuleRefs: definitions.map((d) => `${d.definitionId}@${d.revision}`),
+        appliedChangeSetRefs: [...new Set(definitions.map((d) => d.changeSetId))],
+      }
     },
 
     generateChangeNotice(id, { audienceRole }) {
@@ -841,6 +1212,7 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         title: rec.title,
         status: rec.status,
         activationPolicy: rec.activationPolicy,
+        audienceStatus: rec.audience.status,
         definitionDigest: rec.definitionDigest,
         effectiveAt: rec.effectiveAt,
         reason: rec.reason,
@@ -857,7 +1229,8 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
      * Never blocks unrelated actions outside ChangeSet.impact.
      */
     canExecuteAction({ actorId, actorKind = 'human', role, action, blueprintId, clock }) {
-      this.resolveEffectiveChangeSets(clock)
+      const clk = getClock(clock)
+      this.resolveEffectiveChangeSets(clk)
       const blocking = []
       for (const rec of changeSets.values()) {
         if (rec.status !== 'Active') continue
@@ -866,13 +1239,12 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
         if (rec.activationPolicy === 'activate_on_schedule' && !rec.requiredBeforeExecution) continue
         if (actorKind === 'human' && rec.audienceRoles.length > 0 && !rec.audienceRoles.includes(role)) continue
 
-        // Scope check: only block if this action/blueprint is within impact (or impact is unscoped/global)
         const actionScoped = rec.impact.actionRefs.length > 0
         const bpScoped = rec.impact.blueprintRefs.length > 0
         if (actionScoped && action && !rec.impact.actionRefs.includes(action)) continue
         if (bpScoped && blueprintId && !rec.impact.blueprintRefs.includes(blueprintId)) continue
 
-        const readiness = evaluateActorReadiness(rec, actorId, actorKind)
+        const readiness = evaluateActorReadiness(rec, actorId, actorKind, clk)
         if (!readiness.satisfied) {
           blocking.push({
             changeSetId: rec.id,
@@ -894,14 +1266,29 @@ export function createChangeSetStore({ clock: storeClock } = {}) {
 
 /**
  * Living SSOT / Continuous Evolution Graph Store (Domain 17 cross-cutting foundation).
- * Tracks all 15 concepts, 9 typed knowledge relations, Knowledge epistemic status, and Valid vs Recorded time.
+ * Tracks all 15 concepts, 9 typed knowledge relations, Knowledge epistemic status, Valid vs Recorded time,
+ * and supports snapshot/fork for Crossload environment isolation.
  */
-export function createEvolutionStore({ clock: storeClock } = {}) {
+export function createEvolutionStore({ clock: storeClock, initialState = null } = {}) {
   const getClock = (c) => c ?? storeClock ?? defaultClock()
-  const records = []
-  const relations = []
+  const records = (initialState?.records ?? []).map((r) => structuredClone(r))
+  const relations = (initialState?.relations ?? []).map((e) => structuredClone(e))
 
   return {
+    snapshot() {
+      return {
+        records: records.map((r) => structuredClone(r)),
+        relations: relations.map((e) => structuredClone(e)),
+      }
+    },
+
+    fork({ clock } = {}) {
+      return createEvolutionStore({
+        clock: clock ?? storeClock,
+        initialState: this.snapshot(),
+      })
+    },
+
     record(entry) {
       if (!EVOLUTION_CONCEPTS.includes(entry.kind)) {
         throw new Error(`UNKNOWN_EVOLUTION_CONCEPT:${entry.kind}`)

@@ -304,8 +304,18 @@ export function forkExecutionContext(source, overrides = {}) {
     random,
     store: source.store.fork(environmentId),
     effectHandlers: overrides.effectHandlers,
-    changeSets: overrides.changeSets ?? source.changeSets ?? null,
-    evolution: overrides.evolution ?? source.evolution ?? null,
+    changeSets:
+      overrides.changeSets !== undefined
+        ? overrides.changeSets
+        : source.changeSets?.fork
+          ? source.changeSets.fork({ clock })
+          : (source.changeSets ?? null),
+    evolution:
+      overrides.evolution !== undefined
+        ? overrides.evolution
+        : source.evolution?.fork
+          ? source.evolution.fork({ clock })
+          : (source.evolution ?? null),
   })
 }
 
