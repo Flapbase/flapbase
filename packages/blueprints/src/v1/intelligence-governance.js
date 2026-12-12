@@ -70,6 +70,18 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
         reservedCriticalAudit: 0,
       }
 
+  // Sync updated budget configuration while preserving persisted runtime counters.
+  if (initialState?.budgetState && budget) {
+    if (typeof budget.monthly === 'number') budgetState.monthly = budget.monthly
+    if (typeof budget.currency === 'string') budgetState.currency = budget.currency
+    if (typeof budget.reserveCriticalAuditRatio === 'number') {
+      budgetState.reserveCriticalAuditRatio = budget.reserveCriticalAuditRatio
+    }
+    if (budget.allocation) {
+      budgetState.allocation = { ...budget.allocation }
+    }
+  }
+
   function operationalLimit() {
     return Number((budgetState.monthly * (1 - budgetState.reserveCriticalAuditRatio)).toFixed(2))
   }
@@ -155,6 +167,31 @@ export function createIntelligenceEngine({ clock: storeClock, budget = null, evo
       }
       observers.set(record.id, record)
       return structuredClone(record)
+    },
+
+    syncObserver(spec) {
+      const existing = observers.get(spec.id)
+      if (!existing) return this.registerObserver(spec)
+      if (!spec.projectId || !OBSERVER_TYPES.includes(spec.observerType)) {
+        throw new Error(`INVALID_OBSERVER_SPEC:${spec?.id ?? 'unknown'}`)
+      }
+      const authorityLevel = spec.authorityLevel ?? 'L1'
+      if (!AI_AUTHORITY_LEVELS.includes(authorityLevel)) {
+        throw new Error(`UNKNOWN_AUTHORITY_LEVEL:${authorityLevel}`)
+      }
+      existing.projectId = spec.projectId
+      existing.observerType = spec.observerType
+      existing.target = spec.target ?? null
+      existing.triggers = structuredClone(spec.triggers ?? [])
+      existing.cooldownHours = spec.cooldownHours ?? 24
+      existing.budget = {
+        maxRunsPerMonth: spec.budget?.maxRunsPerMonth ?? 20,
+        maxCostPerMonth: spec.budget?.maxCostPerMonth ?? 3000,
+        currency: spec.budget?.currency ?? budgetState.currency,
+      }
+      existing.authorityLevel = authorityLevel
+      existing.adjustableBounds = structuredClone(spec.adjustableBounds ?? null)
+      return structuredClone(existing)
     },
 
     getObserver(observerId) {

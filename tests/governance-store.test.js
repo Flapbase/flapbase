@@ -198,3 +198,47 @@ test('096_governance_state-platform.sql is idempotent and registered in packages
   assert.match(sql, /CREATE TABLE IF NOT EXISTS platform\.governance_states/)
   assert.match(setup, /096_governance_state-platform\.sql/)
 })
+
+test('config updates sync observer triggers and budget while preserving persisted checkpoints, and sql store supports serializeJson: false', async () => {
+  const kv = createMockKv()
+  await kv.put('flapbase:governance:ws-sync:config', JSON.stringify(SAMPLE_CONFIG))
+  const store = createKvGovernanceStore(kv)
+
+  await store.saveMetricsSnapshots('ws-sync', {
+    updatedAt: '2026-12-12T00:00:00.000Z',
+    projects: { 'demo-app': { counts: { 'signup.completed': 12 } } },
+  })
+  const day1 = await executeGovernanceCycleAsync({ workspaceId: 'ws-sync', store, nowIso: '2026-12-12T09:00:00.000Z' })
+  assert.equal(day1.observers.triggeredCount, 1)
+  assert.equal(day1.overview.portfolio.budget.monthly, 15000)
+
+  await kv.put(
+    'flapbase:governance:ws-sync:config',
+    JSON.stringify({
+      ...SAMPLE_CONFIG,
+      budget: { monthly: 40000, currency: 'JPY', reserveCriticalAuditRatio: 0.1, allocation: { 'demo-app': 1 } },
+      observers: [{ ...SAMPLE_CONFIG.observers[0], triggers: [{ type: 'count', event: 'signup.completed', every: 2 }] }],
+    }),
+  )
+  await store.saveMetricsSnapshots('ws-sync', {
+    updatedAt: '2026-12-13T00:00:00.000Z',
+    projects: { 'demo-app': { counts: { 'signup.completed': 15 } } },
+  })
+  const day2 = await executeGovernanceCycleAsync({ workspaceId: 'ws-sync', store, nowIso: '2026-12-13T09:00:00.000Z' })
+  assert.equal(day2.observers.triggeredCount, 1)
+  assert.equal(day2.overview.portfolio.budget.monthly, 40000)
+
+  // Verify serializeJson: false passes native object to $2::jsonb
+  let capturedParam = null
+  const nativeSql = createSqlGovernanceStore(
+    {
+      async query(_sql, params) {
+        capturedParam = params[1]
+        return { rows: [] }
+      },
+    },
+    { serializeJson: false },
+  )
+  await nativeSql.saveMetricsSnapshots('ws-native', { projects: {} })
+  assert.equal(typeof capturedParam, 'object')
+})

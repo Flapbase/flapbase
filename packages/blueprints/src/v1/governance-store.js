@@ -97,11 +97,19 @@ export function createKvGovernanceStore(kv, options = {}) {
   }
 }
 
+/**
+ * PostgreSQL / Cloud SQL GovernanceStateStore.
+ * Set `options.serializeJson = false` for drivers that natively encode objects for `$2::jsonb` (e.g. `postgres.js`);
+ * defaults to `true` for `node-postgres` (`pg`) string parameter binding.
+ */
 export function createSqlGovernanceStore(db, options = {}) {
   const schema = options.schema ?? 'platform'
+  const serializeJson = options.serializeJson !== false
   const tblConfigs = `${schema}.governance_configs`
   const tblSnapshots = `${schema}.governance_snapshots`
   const tblStates = `${schema}.governance_states`
+
+  const encodeJsonb = (val) => (serializeJson ? JSON.stringify(val) : val)
 
   function parseJsonb(val, fallback) {
     if (val === null || val === undefined) return fallback
@@ -137,7 +145,7 @@ export function createSqlGovernanceStore(db, options = {}) {
          VALUES ($1, $2::jsonb, NOW())
          ON CONFLICT (workspace_id)
          DO UPDATE SET snapshots_json = EXCLUDED.snapshots_json, updated_at = NOW()`,
-        [workspaceId, JSON.stringify(bundle)],
+        [workspaceId, encodeJsonb(bundle)],
       )
     },
     async loadState(workspaceId) {
@@ -153,7 +161,7 @@ export function createSqlGovernanceStore(db, options = {}) {
          VALUES ($1, $2::jsonb, NOW())
          ON CONFLICT (workspace_id)
          DO UPDATE SET state_json = EXCLUDED.state_json, updated_at = NOW()`,
-        [workspaceId, JSON.stringify(snapshot)],
+        [workspaceId, encodeJsonb(snapshot)],
       )
       return `sql://${tblStates}/${workspaceId}`
     },
@@ -258,7 +266,7 @@ export async function executeGovernanceCycleAsync(options) {
   const observerResults = []
 
   for (const spec of configuredObservers) {
-    const registered = engine.getObserver(spec.id) ?? engine.registerObserver(spec)
+    const registered = engine.syncObserver(spec)
     const storedSnap = snapshotsBundle.projects?.[spec.projectId]
     const snapshot = options.measuredSnapshotProvider
       ? options.measuredSnapshotProvider(spec.projectId, storedSnap)

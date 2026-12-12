@@ -186,7 +186,7 @@ export function runGovernanceCliCommand(command, args) {
       )
       const results = []
       for (const spec of configured) {
-        const registered = engine.getObserver(spec.id) ?? engine.registerObserver(spec)
+        const registered = engine.syncObserver(spec)
         const projectSnap = metricsFile.projects?.[spec.projectId] ?? {}
         const snapshot = {
           ...projectSnap,
@@ -250,7 +250,7 @@ export function runGovernanceCliCommand(command, args) {
       observerType: 'Performance',
       triggers: [],
     }
-    const registered = engine.getObserver(obsSpec.id) ?? engine.registerObserver(obsSpec)
+    const registered = engine.syncObserver(obsSpec)
     const evaluation = engine.evaluateObserverTriggers(registered.id, parsed.snapshot ?? {}, { clock })
     const routingInput = parsed.routing ?? {}
     const severity = routingInput.severity ?? (evaluation.triggered ? 'high' : 'low')
